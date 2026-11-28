@@ -33,6 +33,12 @@ export function initLeague(freePractice){
     return data;
   }
 
+  function challengeRecord(record){
+    if(!record) return "Todavía sin récord";
+    const pilots=record.pilots.map(pilot=>pilot.name+(pilot.is_you?" (tú)":""));
+    return "Récord · "+pilots.join(" y ")+" · "+number(record.score)+" / 100";
+  }
+
   async function renderBoard(){
     const [info,ranks]=await Promise.all([
       rpc("pulso_league"),
@@ -60,6 +66,12 @@ export function initLeague(freePractice){
       const detail=document.createElement("p");
       detail.textContent="Objetivo "+challenge.target_wpm+" PPM";
       content.append(title,detail);
+      if(Object.hasOwn(challenge,"record")){
+        const record=document.createElement("p");
+        record.className=challenge.record?"league-record":"league-record-pending";
+        record.textContent=challengeRecord(challenge.record);
+        content.append(record);
+      }
       const action=document.createElement("div");
       action.className="league-challenge-action";
       const best=document.createElement("strong");
@@ -198,7 +210,7 @@ export function initLeague(freePractice){
       launch.close();
       status.textContent="";
       result.hidden=true;
-      freePractice.startChallenge(attempt,{...challenge,playerName},button,keystrokes=>{
+      freePractice.startChallenge(attempt,{...challenge,playerName,recordLabel:challenge.record?challengeRecord(challenge.record):""},button,keystrokes=>{
         pending={p_attempt_id:attempt.attempt_id,p_keystrokes:keystrokes};
         freePractice.closePractice();
         void saveResult();
