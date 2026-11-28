@@ -145,7 +145,7 @@
     <div class="free-practice-content">
       <header class="free-practice-header">
         <h1>Modo libre</h1>
-        <button class="secondary free-exit" id="closeFree" type="button">Salir <kbd aria-hidden="true">Esc</kbd></button>
+        <div class="free-actions"><button class="secondary" id="openLeague" type="button">Liga privada</button><button class="secondary free-exit" id="closeFree" type="button">Salir <kbd aria-hidden="true">Esc</kbd></button></div>
       </header>
 
       <div class="free-dashboard">
@@ -177,6 +177,28 @@
       <p id="freeReady" class="sr-only" role="status"></p>
       <div id="freeKeyboard"></div>
     </div>
+  </dialog>
+
+  <dialog id="league" aria-labelledby="leagueTitle">
+    <div class="league-heading">
+      <h2 id="leagueTitle">Liga privada</h2>
+      <button class="secondary" id="closeLeague" type="button">Volver</button>
+    </div>
+    <p id="leagueStatus" role="status"></p>
+    <form id="leagueLogin" hidden>
+      <label>Correo electrónico<input type="email" name="email" autocomplete="username" required></label>
+      <label>Contraseña<input type="password" name="password" autocomplete="current-password" required></label>
+      <button class="primary" type="submit">Entrar</button>
+    </form>
+    <section id="leagueBoard" hidden aria-label="Retos y clasificación">
+      <div class="league-heading"><strong id="leaguePlayer"></strong><button class="secondary" id="leaveLeague" type="button">Cerrar sesión</button></div>
+      <section id="leagueResult" hidden aria-live="polite"></section>
+      <button class="primary" id="retryLeague" type="button" hidden>Reintentar envío</button>
+      <h3>Retos abiertos</h3>
+      <div id="leagueChallenges"></div>
+      <h3>Clasificación acumulada</h3>
+      <ol id="leagueRanks"></ol>
+    </section>
   </dialog>
 
   <dialog id="welcome" aria-labelledby="welcomeTitle">

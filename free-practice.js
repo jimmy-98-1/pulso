@@ -31,6 +31,10 @@ export function initFreePractice({onOpen,onClose}){
   const chartArea=document.querySelector("#freeChartArea");
   const chartMax=document.querySelector("#freeChartMax");
 
+  const title=dialog.querySelector("h1");
+  const leagueButton=document.querySelector("#openLeague");
+  let challenge=null;
+  let keystrokes="";
   let bag=[];
   let lastDrawn;
   let activeWord;
@@ -125,7 +129,7 @@ export function initFreePractice({onOpen,onClose}){
     activeWord.classList.remove("free-active-word");
     activeWord.querySelector(".free-space").classList.remove("current");
     activeWord=activeWord.nextElementSibling;
-    track.append(wordSlot(drawWord()));
+    if(!challenge) track.append(wordSlot(drawWord()));
 
     // Rebase the rail after removing words that have already left the viewport.
     const edge=prompt.getBoundingClientRect().left-prompt.clientWidth;
@@ -145,7 +149,8 @@ export function initFreePractice({onOpen,onClose}){
   function resetTrack(){
     offset=target=0;
     paintOffset();
-    track.replaceChildren(...Array.from({length:upcomingSlots+1},()=>wordSlot(drawWord())));
+    const words=challenge?challenge.passage.split(" "):Array.from({length:upcomingSlots+1},drawWord);
+    track.replaceChildren(...words.map(wordSlot));
     activeWord=track.firstElementChild;
     paintActive();
   }
@@ -203,23 +208,18 @@ export function initFreePractice({onOpen,onClose}){
   }
 
   function consume(){
+    if(input.disabled) return;
     const value=input.value.normalize("NFC");
     input.value="";
     for(const character of value){
-      if(position===letters.length){
-        if(character===" "){
-          hits.push(performance.now());
-          flashKey(" ",true);
-          countLabel.textContent=++completed;
-          advanceWord();
-        }
-        continue;
-      }
-      if(/\s/u.test(character)) continue;
+      const atSpace=position===letters.length;
+      if(!challenge && (atSpace?character!==" ":/\s/u.test(character))) continue;
       const now=performance.now();
       started??=now;
-      const current=letters[position];
-      const correct=character===current.textContent;
+      const current=atSpace?activeWord.querySelector(".free-space"):letters[position];
+      const expected=atSpace?" ":current.textContent;
+      if(challenge) keystrokes+=character;
+      const correct=character===expected;
       flashKey(character,correct);
       clearTimeout(errorTimer);
       current.classList.toggle("bad",!correct);
@@ -230,7 +230,21 @@ export function initFreePractice({onOpen,onClose}){
       hits.push(now);
       current.classList.remove("current");
       current.classList.add("done");
+      if(atSpace){
+        countLabel.textContent=++completed;
+        advanceWord();
+        continue;
+      }
       position++;
+      if(challenge && position===letters.length && !activeWord.nextElementSibling){
+        countLabel.textContent=++completed;
+        input.disabled=true;
+        leagueButton.hidden=false;
+        clearInterval(timer);
+        refreshStats();
+        challenge.onFinish(keystrokes);
+        return;
+      }
       if(position===letters.length){
         prompt.classList.add("awaiting-space");
         readyLabel.textContent="Palabra completa. Pulsa Espacio.";
@@ -242,14 +256,23 @@ export function initFreePractice({onOpen,onClose}){
     refreshStats();
   }
 
+  function resetFree(){
+    challenge=null;
+    input.disabled=false;
+    title.textContent="Modo libre";
+    leagueButton.hidden=false;
+    resetStats();
+    resetTrack();
+    clearInterval(timer);
+    timer=setInterval(refreshStats,250);
+  }
+
   openButton.addEventListener("click",()=>{
     onOpen();
     keyboardSlot.append(keyboard);
-    resetStats();
-    resetTrack();
+    resetFree();
     dialog.showModal();
     input.focus({preventScroll:true});
-    timer=setInterval(()=>refreshStats(),250);
   });
 
   function closePractice(){
@@ -284,5 +307,25 @@ export function initFreePractice({onOpen,onClose}){
   input.addEventListener("keydown",event=>{
     if(!event.isComposing && (event.repeat || event.key==="Enter")) event.preventDefault();
   });
-  return dialog;
+  function startChallenge(attempt,onFinish){
+    challenge={passage:attempt.passage,onFinish};
+    keystrokes="";
+    title.textContent="Reto de la liga";
+    leagueButton.hidden=true;
+    input.disabled=false;
+    resetStats();
+    started=performance.now()-Math.max(0,Date.now()-Date.parse(attempt.started_at));
+    resetTrack();
+    clearInterval(timer);
+    timer=setInterval(refreshStats,250);
+    input.focus({preventScroll:true});
+  }
+
+  function resumeFree(){
+    if(!dialog.open || !challenge || !input.disabled) return;
+    resetFree();
+    input.focus({preventScroll:true});
+  }
+
+  return {dialog,startChallenge,resumeFree};
 }
