@@ -369,12 +369,12 @@ export function initFreePractice({onOpen,onClose}){
     title.textContent=details.title;
     input.disabled=false;
     resetStats();
-    started=performance.now()-Math.max(0,Date.now()-Date.parse(attempt.started_at));
-    refreshStats();
     resetTrack();
     clearInterval(timer);
-    timer=setInterval(refreshStats,250);
     dialog.showModal();
+    // Visual playback starts on this device. Supabase measures the scored attempt.
+    started=performance.now();
+    timer=setInterval(refreshStats,250);
     input.focus({preventScroll:true});
   }
 
