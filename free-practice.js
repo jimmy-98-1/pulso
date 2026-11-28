@@ -6,8 +6,7 @@ const words=[
 ].join(" ").split(" ");
 const vocabulary=[...new Set(words)];
 
-const historySlots=2;
-const upcomingSlots=3;
+const upcomingSlots=14;
 const graphSeconds=45;
 const rhythmWindowMs=15000;
 
@@ -34,8 +33,11 @@ export function initFreePractice({onOpen,onClose}){
 
   let bag=[];
   let lastDrawn;
-  let activeIndex=historySlots;
-  let slide;
+  let activeWord;
+  let offset=0;
+  let target=0;
+  let frame=0;
+  let lastFrame=0;
   let position=0;
   let letters=[];
   let composing=false;
@@ -64,75 +66,95 @@ export function initFreePractice({onOpen,onClose}){
     const text=document.createElement("span");
     slot.className="free-word";
     text.className="free-word-text";
-    text.style.setProperty("--letter-count",word.length);
     text.append(...Array.from(word,character=>{
       const letter=document.createElement("span");
       letter.textContent=character;
       return letter;
     }));
-    slot.append(text);
+    const space=document.createElement("span");
+    space.className="free-space";
+    slot.append(text,space);
     return slot;
   }
 
-  function centerActive(){
-    track.style.setProperty("--center-offset",-(activeIndex+.5));
+  function paintOffset(){
+    track.style.transform=`translate3d(${-offset}px,0,0)`;
+  }
+
+  function glide(now){
+    const elapsed=lastFrame?Math.min(now-lastFrame,48):1000/60;
+    lastFrame=now;
+    const remaining=target-offset;
+    if(Math.abs(remaining)<.25){
+      offset=target;
+      frame=0;
+      lastFrame=0;
+    } else {
+      offset+=remaining*(1-Math.exp(-elapsed/61));
+      frame=requestAnimationFrame(glide);
+    }
+    paintOffset();
+  }
+
+  function keepCaretInView(){
+    if(!dialog.open) return;
+    const caret=letters[position]??activeWord.querySelector(".free-space");
+    const localX=caret.getBoundingClientRect().left-track.getBoundingClientRect().left;
+    target=Math.max(0,track.offsetLeft+localX-prompt.clientWidth*.5);
+    if(reducedMotion.matches){
+      cancelAnimationFrame(frame);
+      frame=lastFrame=0;
+      offset=target;
+      paintOffset();
+    } else if(!frame && Math.abs(target-offset)>=.25) {
+      frame=requestAnimationFrame(glide);
+    }
   }
 
   function paintActive(){
     position=0;
     prompt.classList.remove("awaiting-space");
     readyLabel.textContent="";
-    const slot=track.children[activeIndex];
-    slot.classList.add("free-active-word");
-    letters=[...slot.firstElementChild.children];
-    spokenWord.textContent=slot.textContent;
+    activeWord.classList.add("free-active-word");
+    letters=[...activeWord.querySelector(".free-word-text").children];
+    spokenWord.textContent=activeWord.querySelector(".free-word-text").textContent;
     markNext();
   }
 
-  function settleTrack(){
-    while(activeIndex>historySlots){
-      track.firstElementChild.remove();
-      activeIndex--;
-    }
-    centerActive();
-  }
-
   function advanceWord(){
-    const from=getComputedStyle(track).transform;
-    slide?.cancel();
-    slide=undefined;
-    track.children[activeIndex].classList.remove("free-active-word");
-    activeIndex++;
+    activeWord.classList.remove("free-active-word");
+    activeWord.querySelector(".free-space").classList.remove("current");
+    activeWord=activeWord.nextElementSibling;
     track.append(wordSlot(drawWord()));
-    centerActive();
-    paintActive();
-    if(reducedMotion.matches){
-      settleTrack();
-      return;
+
+    // Rebase the rail after removing words that have already left the viewport.
+    const edge=prompt.getBoundingClientRect().left-prompt.clientWidth;
+    const previousLeft=activeWord.getBoundingClientRect().left;
+    const expired=[];
+    for(let slot=track.firstElementChild;slot!==activeWord && slot.getBoundingClientRect().right<edge;slot=slot.nextElementSibling){
+      expired.push(slot);
     }
-    const to=getComputedStyle(track).transform;
-    slide=track.animate([{transform:from},{transform:to}],{
-      duration:430,easing:"cubic-bezier(.18,.7,.24,1)"
-    });
-    slide.onfinish=()=>{
-      slide=undefined;
-      settleTrack();
-    };
+    if(expired.length){
+      for(const slot of expired) slot.remove();
+      offset-=previousLeft-activeWord.getBoundingClientRect().left;
+      paintOffset();
+    }
+    paintActive();
   }
 
   function resetTrack(){
-    activeIndex=historySlots;
-    track.replaceChildren(
-      ...Array.from({length:historySlots},()=>wordSlot("")),
-      ...Array.from({length:upcomingSlots+1},()=>wordSlot(drawWord()))
-    );
-    centerActive();
+    offset=target=0;
+    paintOffset();
+    track.replaceChildren(...Array.from({length:upcomingSlots+1},()=>wordSlot(drawWord())));
+    activeWord=track.firstElementChild;
     paintActive();
   }
 
   function markNext(){
-    letters[position].classList.add("current");
-    highlightKey(letters[position].textContent);
+    const letter=letters[position];
+    letter.classList.add("current");
+    highlightKey(letter.textContent);
+    keepCaretInView();
   }
 
   function paintChart(){
@@ -212,7 +234,9 @@ export function initFreePractice({onOpen,onClose}){
       if(position===letters.length){
         prompt.classList.add("awaiting-space");
         readyLabel.textContent="Palabra completa. Pulsa Espacio.";
+        activeWord.querySelector(".free-space").classList.add("current");
         highlightKey(" ");
+        keepCaretInView();
       } else markNext();
     }
     refreshStats();
@@ -230,8 +254,8 @@ export function initFreePractice({onOpen,onClose}){
 
   function closePractice(){
     clearInterval(timer);
-    slide?.cancel();
-    slide=undefined;
+    cancelAnimationFrame(frame);
+    frame=lastFrame=0;
     clearTimeout(errorTimer);
     composing=false;
     input.value="";
@@ -247,6 +271,8 @@ export function initFreePractice({onOpen,onClose}){
     closePractice();
   });
 
+  new ResizeObserver(keepCaretInView).observe(prompt);
+  reducedMotion.addEventListener("change",keepCaretInView);
   prompt.addEventListener("click",()=>input.focus({preventScroll:true}));
   input.addEventListener("compositionstart",()=>{composing=true;});
   input.addEventListener("compositionend",()=>{composing=false;consume();});
