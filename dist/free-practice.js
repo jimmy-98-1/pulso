@@ -209,10 +209,10 @@ export function initFreePractice({onOpen,onClose}){
       }
       lane.append(label,route);
       raceLanes.append(lane);
-      return {route,duration:pilot?.duration_ms};
+      return {route,duration:pilot?.duration_ms,splits:pilot?.splits_ms};
     });
     raceDescription.textContent=ghosts.length
-      ?"Las otras naves reproducen la velocidad media de su mejor marca."
+      ?"Las naves rivales siguen el ritmo de sus mejores marcas."
       :"Cuando otra persona termine este reto, verás su nave aquí.";
   }
 
@@ -223,7 +223,14 @@ export function initFreePractice({onOpen,onClose}){
     racePercent.value=Math.round(progress)+" %";
     pilots[0].route.style.setProperty("--race-progress",progress+"%");
     for(const pilot of pilots.slice(1)){
-      if(pilot.duration) pilot.route.style.setProperty("--race-progress",Math.min(100,100*elapsed/pilot.duration)+"%");
+      if(!pilot.duration) continue;
+      let progress=Math.min(100,100*elapsed/pilot.duration);
+      if(pilot.splits?.length===3 && elapsed<pilot.duration){
+        const times=[0,...pilot.splits,pilot.duration];
+        const next=times.findIndex(time=>time>elapsed);
+        progress=25*(next-1+(elapsed-times[next-1])/(times[next]-times[next-1]));
+      }
+      pilot.route.style.setProperty("--race-progress",progress+"%");
     }
   }
 
@@ -290,10 +297,14 @@ export function initFreePractice({onOpen,onClose}){
       editor.cursor++;
     }
     challenge.typed=editor.cursor;
+    const splits=challenge.splits;
+    while(splits.length<3 && editor.cursor*4>=editor.cells.length*(splits.length+1)){
+      splits.push(Math.max(0,Math.round(performance.now()-started)));
+    }
     if(editor.cursor===editor.cells.length){
       input.disabled=true;
       clearInterval(timer);
-      challenge.onFinish(keystrokes);
+      challenge.onFinish(keystrokes,splits);
       return;
     }
     editPosition();
@@ -425,7 +436,7 @@ export function initFreePractice({onOpen,onClose}){
     onOpen();
     returnFocus=trigger.isConnected?trigger:leagueButton;
     keyboardSlot.append(keyboard);
-    challenge={passage:attempt.passage,total:Array.from(attempt.passage).length,typed:0,onFinish};
+    challenge={passage:attempt.passage,total:Array.from(attempt.passage).length,typed:0,splits:[],onFinish};
     editor=null;
     setupRace(attempt.ghosts??[],details.playerName);
     dashboard.hidden=true;
