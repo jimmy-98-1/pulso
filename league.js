@@ -92,13 +92,16 @@ export function initLeague(freePractice){
       const ship=document.createElement("span");
       ship.className="podium-ship "+shipStyle(rank.display_name);
       ship.setAttribute("aria-hidden","true");
-      card.append(place,ship,name,points);
+      const flight=document.createElement("div");
+      flight.className="podium-flight";
       if(rank.message){
         const quote=document.createElement("p");
-        quote.className="podium-message";
+        quote.className="podium-message podium-bubble";
         quote.textContent=rank.message;
-        card.append(quote);
+        flight.append(quote);
       }
+      flight.append(ship);
+      card.append(place,flight,name,points);
       return card;
     }));
     podium.hidden=!leaders.length;
