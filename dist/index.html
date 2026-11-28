@@ -186,7 +186,8 @@
     </div>
     <p id="leagueStatus" role="status"></p>
     <form id="leagueLogin" hidden>
-      <label>Correo electrónico<input type="email" name="email" autocomplete="username" required></label>
+      <label>Alias<input type="text" name="alias" maxlength="24" placeholder="jimmy" autocomplete="username" autocapitalize="none" spellcheck="false" aria-describedby="leagueAliasHelp" required></label>
+      <p id="leagueAliasHelp">Usa el alias que te ha dado quien organiza la liga.</p>
       <label>Contraseña<input type="password" name="password" autocomplete="current-password" required></label>
       <button class="primary" type="submit">Entrar</button>
     </form>
