@@ -489,3 +489,11 @@ dialog:has(#raceTrack:not([hidden])) .free-chart-plot { height:42px; }
 #podiumMessage { flex:1 1 140px; min-width:0; padding:8px; border:1px solid var(--line); border-radius:7px; background:var(--bg); color:var(--text); font:inherit; }
 #podiumMessageStatus { margin:5px 0 0; font-size:12px; }
 #podiumMessageStatus:empty { display:none; }
+
+.league-record {
+  margin:5px 0 0;
+  color:var(--gold);
+  font-weight:750;
+  overflow-wrap:anywhere;
+}
+.league-record-pending { margin:5px 0 0; color:var(--muted); }

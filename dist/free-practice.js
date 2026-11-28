@@ -35,6 +35,7 @@ export function initFreePractice({onOpen,onClose}){
   const title=dialog.querySelector("h1");
   const raceTrack=document.querySelector("#raceTrack");
   const racePercent=document.querySelector("#racePercent");
+  const raceRecord=document.querySelector("#raceRecord");
   const raceLanes=document.querySelector("#raceLanes");
   const raceDescription=document.querySelector("#raceDescription");
   const dashboard=document.querySelector("#freeDashboard");
@@ -429,6 +430,8 @@ export function initFreePractice({onOpen,onClose}){
     setupRace(attempt.ghosts??[],details.playerName);
     dashboard.hidden=true;
     raceTrack.hidden=false;
+    raceRecord.textContent=details.recordLabel??"";
+    raceRecord.hidden=!details.recordLabel;
     keystrokes="";
     title.textContent=details.title;
     typingHint.innerHTML="<kbd>Espacio</kbd> para pasar a la siguiente";

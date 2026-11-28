@@ -1,7 +1,7 @@
 import {burst, drawOrbit} from "./orbit.js";
 import {flashKey, guideKey} from "./keyboard.js";
-import {initFreePractice} from "./free-practice.js?v=league-rematch";
-import {initLeague} from "./league.js?v=podium-comics";
+import {initFreePractice} from "./free-practice.js?v=challenge-record";
+import {initLeague} from "./league.js?v=challenge-record";
 import {chooseCoachMessage} from "./coach.js";
 
 import {missions, tiers} from "./campaign.js";
