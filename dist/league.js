@@ -1,5 +1,5 @@
 import {projectUrl,publishableKey} from "./league-config.js";
-import {shipStyle} from "./ship-style.js";
+import {shipStyle} from "./ship-style.js?v=slate-paula";
 
 const aliasDomain="pulso.invalid";
 const validAlias=/^[a-z0-9_-]{3,24}$/u;
