@@ -10,6 +10,10 @@ export function initLeague(freePractice){
   const form=byId("leagueLogin");
   const board=byId("leagueBoard");
   const status=byId("leagueStatus");
+  const messageForm=byId("podiumMessageForm");
+  const messageInput=byId("podiumMessage");
+  const messageStatus=byId("podiumMessageStatus");
+  let savedMessage="";
   const result=byId("leagueResult");
   const retry=byId("retryLeague");
   const launch=byId("raceLaunch");
@@ -30,7 +34,16 @@ export function initLeague(freePractice){
   }
 
   async function renderBoard(){
-    const [info,ranks]=await Promise.all([rpc("pulso_league"),rpc("pulso_leaderboard")]);
+    const [info,ranks]=await Promise.all([
+      rpc("pulso_league"),
+      rpc("pulso_podium").catch(error=>{
+        if(error.code==="PGRST202") return rpc("pulso_leaderboard");
+        throw error;
+      })
+    ]);
+    messageForm.hidden=typeof info.podium_message!=="string";
+    if(messageInput.value===savedMessage || messageForm.hidden) messageInput.value=info.podium_message??"";
+    savedMessage=info.podium_message??"";
     playerName=info.player;
     byId("leaguePlayer").textContent=playerName;
     const challenges=byId("leagueChallenges");
@@ -65,7 +78,7 @@ export function initLeague(freePractice){
     }
     if(!info.challenges.length) challenges.textContent="Todavía no hay retos abiertos.";
     const podium=byId("leaguePodium");
-    const leaders=ranks.filter(rank=>rank.challenges_played===undefined || rank.challenges_played>0).slice(0,3);
+    const leaders=ranks.slice(0,3);
     podium.replaceChildren(...leaders.map(rank=>{
       const card=document.createElement("li");
       card.dataset.place=rank.place;
@@ -80,6 +93,12 @@ export function initLeague(freePractice){
       ship.className="podium-ship "+shipStyle(rank.display_name);
       ship.setAttribute("aria-hidden","true");
       card.append(place,ship,name,points);
+      if(rank.message){
+        const quote=document.createElement("p");
+        quote.className="podium-message";
+        quote.textContent=rank.message;
+        card.append(quote);
+      }
       return card;
     }));
     podium.hidden=!leaders.length;
@@ -88,9 +107,15 @@ export function initLeague(freePractice){
     byId("leagueRanks").replaceChildren(...ranks.map(rank=>{
       const row=document.createElement("tr");
       row.classList.toggle("league-you",rank.is_you);
-      for(const value of [rank.place+"º",rank.display_name+(rank.is_you?" (tú)":""),number(rank.points)]){
+      for(const [index,value] of [rank.place+"º",rank.display_name+(rank.is_you?" (tú)":""),number(rank.points)].entries()){
         const cell=document.createElement("td");
         cell.textContent=value;
+        if(index===1 && rank.message && !leaders.includes(rank)){
+          const quote=document.createElement("p");
+          quote.className="podium-message";
+          quote.textContent=rank.message;
+          cell.append(quote);
+        }
         row.append(cell);
       }
       return row;
@@ -116,7 +141,13 @@ export function initLeague(freePractice){
         number(saved.errors)+" errores",number(saved.accuracy)+" % de precisión"
       ].join(" · ");
       const points=document.createElement("p");
-      points.textContent="Mejor nota: "+number(saved.best_score)+" · +"+number(saved.points_added)+" puntos en la clasificación";
+      if(saved.best_score===null){
+        points.textContent="Este intento pertenece a la clasificación anterior.";
+      }else if(Number(saved.points_added)>0){
+        points.textContent="¡Nueva mejor marca! +"+number(saved.points_added)+" puntos en la clasificación";
+      }else{
+        points.textContent="Tu mejor nota sigue en "+number(saved.best_score)+" / 100. Puedes volver a intentarlo.";
+      }
       result.replaceChildren(heading,metrics,points);
       result.hidden=false;
       status.textContent="";
@@ -228,15 +259,38 @@ export function initLeague(freePractice){
   });
 
   byId("leaveLeague").addEventListener("click",async()=>{
+    if(messageForm.querySelector("button").disabled) return;
     const {error}=await client.auth.signOut({scope:"local"});
     if(error){status.textContent="No se pudo cerrar la sesión.";return;}
     pending=null;
     retry.hidden=true;
+    messageInput.value=savedMessage="";
+    messageStatus.textContent="";
     result.hidden=true;
     board.hidden=true;
     form.hidden=false;
     status.textContent="";
   });
+  messageForm.addEventListener("submit",async event=>{
+    event.preventDefault();
+    const messageButton=messageForm.querySelector("button");
+    if(messageButton.disabled) return;
+    const entry=messageInput.value;
+    messageButton.disabled=true;
+    messageStatus.textContent="Guardando…";
+    try{
+      savedMessage=await rpc("pulso_set_podium_message",{p_message:entry});
+      if(messageInput.value===entry) messageInput.value=savedMessage;
+      try{await renderBoard();}
+      catch{
+        messageStatus.textContent="Mensaje guardado. Vuelve a abrir la liga para verlo.";
+        return;
+      }
+      messageStatus.textContent=savedMessage?"Mensaje publicado.":"Mensaje retirado.";
+    }catch(error){messageStatus.textContent=error.message||"No se pudo guardar el mensaje.";}
+    finally{messageButton.disabled=false;}
+  });
+
   byId("cancelLaunch").addEventListener("click",()=>launch.close());
   retry.addEventListener("click",saveResult);
   return {

@@ -434,10 +434,17 @@ dialog:has(#raceTrack:not([hidden])) .free-chart-plot { height:42px; }
 }
 .race-lane:nth-child(2) .race-ship:is(.ship-jimmy,.ship-ely),
 .race-lane:nth-child(3) .race-ship:is(.ship-jimmy,.ship-ely) { filter:none; }
-#submitLeagueText { justify-self:start; }
 @media(max-width:760px){ .league-layout { grid-template-columns:1fr; } }
 @media(max-width:370px){
   #leagueChallenges article.league-challenge { grid-template-columns:auto minmax(0,1fr); }
   .league-challenge-action { grid-column:2; display:flex; flex-wrap:wrap; align-items:center; }
 }
 .free-word .bad { color:#ffd0d3; }
+
+.podium-message { margin:3px 0 0; color:var(--text); font-size:12px; line-height:1.45; overflow-wrap:anywhere; }
+#podiumMessageForm { margin:12px 0; }
+#podiumMessageForm label { display:block; margin-bottom:5px; font-size:12px; font-weight:700; }
+#podiumMessageForm div { display:flex; flex-wrap:wrap; gap:6px; }
+#podiumMessage { flex:1 1 140px; min-width:0; padding:8px; border:1px solid var(--line); border-radius:7px; background:var(--bg); color:var(--text); font:inherit; }
+#podiumMessageStatus { margin:5px 0 0; font-size:12px; }
+#podiumMessageStatus:empty { display:none; }
