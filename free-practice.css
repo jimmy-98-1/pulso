@@ -450,9 +450,10 @@ dialog:has(#raceTrack:not([hidden])) .free-chart-plot { height:42px; }
   gap:5px;
   width:100%;
   min-width:0;
+  padding:0 5px 3px;
 }
 #leaguePodium li { grid-template-rows:auto 1fr auto auto; }
-.podium-flight:has(.podium-bubble) .podium-ship { align-self:start; }
+.podium-flight .podium-ship { align-self:center; flex:none; }
 .podium-bubble {
   --bubble-paper:#fff0ca;
   --bubble-edge:#b78345;
@@ -497,3 +498,10 @@ dialog:has(#raceTrack:not([hidden])) .free-chart-plot { height:42px; }
   overflow-wrap:anywhere;
 }
 .league-record-pending { margin:5px 0 0; color:var(--muted); }
+
+@media (prefers-reduced-motion:no-preference){
+  .podium-flight .podium-ship { animation:podium-hover 4.5s ease-in-out infinite; }
+  #leaguePodium li:nth-child(2) .podium-ship { animation-delay:-1.4s; }
+  #leaguePodium li:nth-child(3) .podium-ship { animation-delay:-2.9s; }
+  @keyframes podium-hover { 0%,100% { transform:translateY(0); } 50% { transform:translateY(-3px); } }
+}

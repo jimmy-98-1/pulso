@@ -146,7 +146,13 @@ export function initLeague(freePractice){
     byId("leaveLeague").disabled=true;
     status.textContent="Guardando intento…";
     try{
-      const [saved]=await rpc("pulso_finish_attempt",pending);
+      const {p_splits_ms,...attempt}=pending;
+      let response;
+      if(p_splits_ms?.length===3){
+        try{response=await rpc("pulso_finish_race",{...attempt,p_splits_ms});}
+        catch(error){if(error.code!=="PGRST202") throw error;}
+      }
+      const [saved]=response??await rpc("pulso_finish_attempt",attempt);
       pending=null;
       const heading=document.createElement("strong");
       heading.textContent=number(saved.score)+" de 100 puntos";
@@ -210,8 +216,8 @@ export function initLeague(freePractice){
       launch.close();
       status.textContent="";
       result.hidden=true;
-      freePractice.startChallenge(attempt,{...challenge,playerName,recordLabel:challenge.record?challengeRecord(challenge.record):""},button,keystrokes=>{
-        pending={p_attempt_id:attempt.attempt_id,p_keystrokes:keystrokes};
+      freePractice.startChallenge(attempt,{...challenge,playerName,recordLabel:challenge.record?challengeRecord(challenge.record):""},button,(keystrokes,splits)=>{
+        pending={p_attempt_id:attempt.attempt_id,p_keystrokes:keystrokes,p_splits_ms:splits};
         freePractice.closePractice();
         void saveResult();
       });
