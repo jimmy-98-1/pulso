@@ -292,3 +292,86 @@ body:has(#freePractice[open]) { overflow:hidden; }
   .mode-hero-art { opacity:.25; }
   .mode-card { padding:16px; }
 }
+
+#raceTrack {
+  position:relative;
+  isolation:isolate;
+  overflow:hidden;
+  padding:clamp(10px,2vw,18px);
+  border:1px solid #627285;
+  border-radius:16px;
+  background:
+    radial-gradient(circle at 9px 17px,#ccdfeb80 0 1px,transparent 1.5px) 0 0/97px 65px,
+    radial-gradient(circle at 26px 8px,#b0cbe15e 0 1px,transparent 1.5px) 13px 17px/143px 83px,
+    radial-gradient(ellipse at 86% 20%,#424b69,transparent 65%),#1d2d3f;
+}
+#raceTrack::before {
+  position:absolute;
+  z-index:-1;
+  right:5%;
+  top:-50%;
+  width:clamp(160px,28vw,280px);
+  aspect-ratio:1;
+  border:1px solid #a9c5df45;
+  border-radius:50%;
+  background:radial-gradient(circle at 32% 56%,#8898b946,#394d720b 69%);
+  box-shadow:0 0 35px #8e9dd328;
+  content:"";
+}
+.race-heading { display:flex; align-items:start; justify-content:space-between; gap:12px; margin-bottom:9px; }
+.race-heading h2 { margin:0; font-size:17px; }
+.race-heading p { margin:3px 0 0; font-size:12px; }
+#racePercent { flex:none; color:var(--lime); font:750 clamp(18px,3vw,25px)/1.25 var(--mono); }
+.race-lane { display:grid; grid-template-columns:48px minmax(0,1fr); align-items:center; gap:9px; min-height:28px; }
+.race-pilot { color:var(--muted); font:650 11px var(--mono); }
+.race-you .race-pilot { color:var(--lime); font-weight:800; }
+.race-route {
+  --race-progress:0%;
+  position:relative;
+  height:25px;
+  margin-right:38px;
+  background:linear-gradient(#a6bcd448,#a6bcd448) left center/100% 1px no-repeat;
+}
+.race-route::after {
+  position:absolute;
+  inset:4px -36px 4px auto;
+  width:6px;
+  border:1px solid #b6c3d370;
+  background:conic-gradient(#b6c3d385 25%,transparent 0 50%,#b6c3d385 0 75%,transparent 0) 0 0/6px 6px;
+  content:"";
+}
+.race-ship {
+  --hull:#c6c8ec;
+  --shadow:#655b8b;
+  position:absolute;
+  top:4px;
+  left:var(--race-progress);
+  width:34px;
+  height:18px;
+  transition:left 250ms linear;
+}
+.race-ship::before,.race-ship::after { position:absolute; content:""; }
+.race-ship::before {
+  inset:0;
+  background:
+    radial-gradient(ellipse at 63% 48%,#243d52 0 13%,transparent 16%),
+    linear-gradient(170deg,#eef4f7,var(--hull) 48%,var(--shadow) 92%);
+  clip-path:polygon(100% 50%,66% 27%,45% 22%,32% 0,14% 0,22% 34%,0 42%,0 58%,22% 66%,14% 100%,32% 100%,45% 78%,66% 73%);
+}
+.race-ship::after { left:-10px; top:6px; width:10px; height:6px; background:linear-gradient(90deg,transparent,var(--hull)); border-radius:50% 0 0 50%; }
+.race-you .race-ship { --hull:#a8e0d0; --shadow:#4a897e; filter:drop-shadow(0 0 4px #85dbca95); transition-timing-function:ease-out; }
+.race-vega .race-ship { --hull:#edcfab; --shadow:#936c52; }
+.race-orion .race-ship { --hull:#b7cfea; --shadow:#546d98; }
+dialog:has(#raceTrack:not([hidden])) .free-practice-content { gap:12px; padding-block:clamp(12px,2.5vw,28px); }
+dialog:has(#raceTrack:not([hidden])) #freePrompt { min-height:84px; }
+dialog:has(#raceTrack:not([hidden])) .free-chart-plot { height:42px; }
+@media(prefers-reduced-motion:reduce){ .race-ship { transition:none; } }
+#leagueStatus[data-launch] {
+  padding:10px 14px;
+  border:1px solid #927957;
+  border-radius:10px;
+  background:#463d3b;
+  color:var(--gold);
+  font:700 15px var(--mono);
+  font-variant-numeric:tabular-nums;
+}
