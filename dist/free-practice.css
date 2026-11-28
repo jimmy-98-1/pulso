@@ -191,3 +191,24 @@ body:has(#freePractice[open]) { overflow:hidden; }
   border-color:var(--lime);
   color:#223831;
 }
+
+.free-actions { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:8px; }
+#league { width:min(570px,calc(100% - 24px)); max-height:calc(100dvh - 24px); overflow:auto; }
+.league-heading { display:flex; justify-content:space-between; align-items:center; gap:12px; }
+#leagueStatus:empty { display:none; }
+#leagueStatus { margin:8px 0; }
+#leagueLogin:not([hidden]), #leagueBoard:not([hidden]), #leagueChallenges { display:grid; gap:10px; }
+#leagueLogin label { display:grid; gap:4px; }
+#leagueLogin input {
+  min-width:0;
+  padding:9px;
+  border:1px solid var(--line);
+  border-radius:6px;
+  background:var(--bg);
+  color:var(--text);
+  font:inherit;
+}
+#leagueResult,#leagueChallenges article { padding:10px; border:1px solid var(--line); border-radius:8px; }
+#leagueChallenges article button { margin-top:7px; }
+#leagueRanks { margin:0; padding-left:24px; }
+#leagueRanks li { margin-block:4px; }

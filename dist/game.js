@@ -1,6 +1,7 @@
 import {burst, drawOrbit} from "./orbit.js";
 import {flashKey, guideKey} from "./keyboard.js";
 import {initFreePractice} from "./free-practice.js";
+import {initLeague} from "./league.js";
 import {chooseCoachMessage} from "./coach.js";
 
 import {missions, tiers} from "./campaign.js";
@@ -444,9 +445,10 @@ input.addEventListener("keydown",event=>{
   if(event.key==="Enter" && !event.isComposing){event.preventDefault();hit(" ");}
 });
 const freePractice=initFreePractice({onOpen:pause,onClose:paintHints});
+initLeague(freePractice);
 
 document.addEventListener("keydown",event=>{
-  if(freePractice.open || report.open || welcome.open || event.isComposing || view!=="fly") return;
+  if(freePractice.dialog.open || report.open || welcome.open || event.isComposing || view!=="fly") return;
   if(event.key==="Escape" && state==="active"){event.preventDefault();pause();$("start").focus();return;}
   if(event.key==="Enter" && state!=="active" && !event.target.closest("button,textarea")){
     event.preventDefault();begin();
