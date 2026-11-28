@@ -33,6 +33,7 @@ export function initFreePractice({onOpen,onClose}){
 
   const title=dialog.querySelector("h1");
   const leagueButton=document.querySelector("#openLeague");
+  let returnFocus=openButton;
   let challenge=null;
   let keystrokes="";
   let bag=[];
@@ -239,7 +240,7 @@ export function initFreePractice({onOpen,onClose}){
       if(challenge && position===letters.length && !activeWord.nextElementSibling){
         countLabel.textContent=++completed;
         input.disabled=true;
-        leagueButton.hidden=false;
+
         clearInterval(timer);
         refreshStats();
         challenge.onFinish(keystrokes);
@@ -259,8 +260,7 @@ export function initFreePractice({onOpen,onClose}){
   function resetFree(){
     challenge=null;
     input.disabled=false;
-    title.textContent="Modo libre";
-    leagueButton.hidden=false;
+    title.textContent="Práctica libre";
     resetStats();
     resetTrack();
     clearInterval(timer);
@@ -269,6 +269,7 @@ export function initFreePractice({onOpen,onClose}){
 
   openButton.addEventListener("click",()=>{
     onOpen();
+    returnFocus=openButton;
     keyboardSlot.append(keyboard);
     resetFree();
     dialog.showModal();
@@ -285,7 +286,7 @@ export function initFreePractice({onOpen,onClose}){
     keyboardHome.insertBefore(keyboard,afterKeyboard);
     dialog.close();
     onClose();
-    openButton.focus({preventScroll:true});
+    returnFocus.focus({preventScroll:true});
   }
 
   exitButton.addEventListener("click",closePractice);
@@ -307,25 +308,22 @@ export function initFreePractice({onOpen,onClose}){
   input.addEventListener("keydown",event=>{
     if(!event.isComposing && (event.repeat || event.key==="Enter")) event.preventDefault();
   });
-  function startChallenge(attempt,onFinish){
+  function startChallenge(attempt,challengeTitle,trigger,onFinish){
+    onOpen();
+    returnFocus=trigger.isConnected?trigger:leagueButton;
+    keyboardSlot.append(keyboard);
     challenge={passage:attempt.passage,onFinish};
     keystrokes="";
-    title.textContent="Reto de la liga";
-    leagueButton.hidden=true;
+    title.textContent=challengeTitle;
     input.disabled=false;
     resetStats();
     started=performance.now()-Math.max(0,Date.now()-Date.parse(attempt.started_at));
     resetTrack();
     clearInterval(timer);
     timer=setInterval(refreshStats,250);
+    dialog.showModal();
     input.focus({preventScroll:true});
   }
 
-  function resumeFree(){
-    if(!dialog.open || !challenge || !input.disabled) return;
-    resetFree();
-    input.focus({preventScroll:true});
-  }
-
-  return {dialog,startChallenge,resumeFree};
+  return {dialog,startChallenge,closePractice};
 }

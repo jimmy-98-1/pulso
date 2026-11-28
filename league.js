@@ -5,7 +5,7 @@ const validAlias=/^[a-z0-9_-]{3,24}$/u;
 
 export function initLeague(freePractice){
   const byId=id=>document.getElementById(id);
-  const dialog=byId("league");
+  const page=byId("league");
   const form=byId("leagueLogin");
   const board=byId("leagueBoard");
   const status=byId("leagueStatus");
@@ -14,6 +14,8 @@ export function initLeague(freePractice){
   let client;
   let pending;
   let saving=false;
+  let starting=false;
+  let loading;
   const format=new Intl.NumberFormat("es-ES",{maximumFractionDigits:2});
   const number=value=>format.format(Number(value));
 
@@ -30,7 +32,7 @@ export function initLeague(freePractice){
     challenges.replaceChildren();
     for(const challenge of info.challenges){
       const item=document.createElement("article");
-      const title=document.createElement("strong");
+      const title=document.createElement("h3");
       title.textContent=challenge.title;
       const detail=document.createElement("p");
       const best=challenge.best_score===null?"":" · Mejor nota "+number(challenge.best_score);
@@ -38,23 +40,39 @@ export function initLeague(freePractice){
       const start=document.createElement("button");
       start.type="button";
       start.className="primary";
-      start.textContent="Empezar";
+      start.textContent="Jugar reto";
       start.addEventListener("click",()=>play(challenge,start));
       item.append(title,detail,start);
       challenges.append(item);
     }
     if(!info.challenges.length) challenges.textContent="Todavía no hay retos abiertos.";
+    const podium=byId("leaguePodium");
+    podium.replaceChildren(...ranks.slice(0,3).map(rank=>{
+      const card=document.createElement("li");
+      card.dataset.place=rank.place;
+      const place=document.createElement("span");
+      place.className="league-medal";
+      place.textContent=rank.place+"º";
+      const name=document.createElement("strong");
+      name.textContent=rank.display_name+(rank.is_you?" (tú)":"");
+      const points=document.createElement("span");
+      points.textContent=number(rank.points)+" pts";
+      card.append(place,name,points);
+      return card;
+    }));
+    podium.hidden=!ranks.length;
+    byId("leagueEmpty").hidden=Boolean(ranks.length);
+    byId("leagueTable").hidden=!ranks.length;
     byId("leagueRanks").replaceChildren(...ranks.map(rank=>{
-      const row=document.createElement("li");
-      row.value=rank.place;
-      row.textContent=rank.display_name+(rank.is_you?" (tú)":"")+" · "+number(rank.points)+" pts";
+      const row=document.createElement("tr");
+      row.classList.toggle("league-you",rank.is_you);
+      for(const value of [rank.place+"º",rank.display_name+(rank.is_you?" (tú)":""),number(rank.points)]){
+        const cell=document.createElement("td");
+        cell.textContent=value;
+        row.append(cell);
+      }
       return row;
     }));
-    if(!ranks.length){
-      const empty=document.createElement("li");
-      empty.textContent="La clasificación aparecerá al completar el primer reto.";
-      byId("leagueRanks").append(empty);
-    }
     form.hidden=true;
     board.hidden=false;
   }
@@ -95,26 +113,26 @@ export function initLeague(freePractice){
   }
 
   async function play(challenge,button){
+    if(starting) return;
     if(pending){status.textContent="Confirma el intento anterior antes de empezar otro.";return;}
+    starting=true;
     button.disabled=true;
     status.textContent="Abriendo reto…";
     try{
       const [attempt]=await rpc("pulso_start_attempt",{p_challenge_id:challenge.id});
-      if(!dialog.open || !freePractice.dialog.open) return;
+      if(page.hidden) return;
       status.textContent="";
       result.hidden=true;
-      dialog.close();
-      freePractice.startChallenge(attempt,keystrokes=>{
+      freePractice.startChallenge(attempt,challenge.title,button,keystrokes=>{
         pending={p_attempt_id:attempt.attempt_id,p_keystrokes:keystrokes};
-        dialog.showModal();
+        freePractice.closePractice();
         void saveResult();
       });
     }catch(error){status.textContent=error.message||"No se pudo abrir el reto.";}
-    finally{button.disabled=false;}
+    finally{starting=false;button.disabled=false;}
   }
 
-  async function show(){
-    dialog.showModal();
+  async function loadBoard(){
     if(!publishableKey){
       status.textContent="La conexión de la liga se está preparando.";
       return;
@@ -125,9 +143,10 @@ export function initLeague(freePractice){
         const {createClient}=await import("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/+esm");
         client=createClient(projectUrl,publishableKey);
       }
-      const {data}=await client.auth.getSession();
+      const {data,error}=await client.auth.getSession();
+      if(error) throw error;
       if(data.session) await renderBoard();
-      else form.hidden=false;
+      else{board.hidden=true;form.hidden=false;}
       status.textContent=pending?"Tienes un intento pendiente de envío.":"";
       retry.hidden=!pending || saving;
     }catch(error){
@@ -171,8 +190,11 @@ export function initLeague(freePractice){
     form.hidden=false;
     status.textContent="";
   });
-  byId("openLeague").addEventListener("click",show);
-  byId("closeLeague").addEventListener("click",()=>dialog.close());
-  dialog.addEventListener("close",freePractice.resumeFree);
   retry.addEventListener("click",saveResult);
+  return {
+    load(){
+      loading??=loadBoard().finally(()=>{loading=undefined;});
+      return loading;
+    }
+  };
 }
