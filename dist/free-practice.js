@@ -38,7 +38,6 @@ export function initFreePractice({onOpen,onClose}){
   const raceLanes=document.querySelector("#raceLanes");
   const raceDescription=document.querySelector("#raceDescription");
   const dashboard=document.querySelector("#freeDashboard");
-  const submitText=document.querySelector("#submitLeagueText");
   const typingHint=document.querySelector(".free-word-hint");
   const spokenInstructions=document.querySelector("#freeInstructions");
   let editor=null;
@@ -273,9 +272,7 @@ export function initFreePractice({onOpen,onClose}){
       const word=cell.word.querySelector(".free-word-text").textContent;
       if(word!==spokenWord.textContent) spokenWord.textContent=word;
     }
-    const complete=cursor===cells.length;
-    submitText.hidden=!complete;
-    typingHint.textContent=complete?"Pulsa Enter para enviar o Retroceso para corregir.":"Retroceso para corregir las letras en rojo.";
+    typingHint.textContent="Retroceso para corregir las letras en rojo.";
     highlightKey(cell?.expected??"");
     keepCaretInView();
   }
@@ -292,6 +289,12 @@ export function initFreePractice({onOpen,onClose}){
       editor.cursor++;
     }
     challenge.typed=editor.cursor;
+    if(editor.cursor===editor.cells.length){
+      input.disabled=true;
+      clearInterval(timer);
+      challenge.onFinish(keystrokes);
+      return;
+    }
     editPosition();
     refreshStats();
   }
@@ -304,14 +307,6 @@ export function initFreePractice({onOpen,onClose}){
     challenge.typed=editor.cursor;
     editPosition();
     refreshStats();
-  }
-
-  function finishEditedText(){
-    if(!editor || editor.cursor!==editor.cells.length || input.disabled) return;
-    input.disabled=true;
-    submitText.hidden=true;
-    clearInterval(timer);
-    challenge.onFinish(keystrokes);
   }
 
   function consume(){
@@ -368,7 +363,6 @@ export function initFreePractice({onOpen,onClose}){
   function resetFree(){
     challenge=null;
     editor=null;
-    submitText.hidden=true;
     typingHint.innerHTML="<kbd>Espacio</kbd> para pasar a la siguiente";
     spokenInstructions.textContent="Escribe siguiendo el cursor y pulsa Espacio al final de cada palabra. Pulsa Esc o Volver para salir.";
     raceTrack.hidden=true;
@@ -423,17 +417,15 @@ export function initFreePractice({onOpen,onClose}){
   input.addEventListener("keydown",event=>{
     if(event.isComposing) return;
     if(editor && event.key==="Backspace"){event.preventDefault();erase();return;}
-    if(event.key==="Enter"){event.preventDefault();if(editor) finishEditedText();return;}
+    if(event.key==="Enter"){event.preventDefault();return;}
     if(event.repeat) event.preventDefault();
   });
-  submitText.addEventListener("click",finishEditedText);
   function startChallenge(attempt,details,trigger,onFinish){
     onOpen();
     returnFocus=trigger.isConnected?trigger:leagueButton;
     keyboardSlot.append(keyboard);
     challenge={passage:attempt.passage,total:Array.from(attempt.passage).length,typed:0,onFinish};
     editor=null;
-    submitText.hidden=true;
     setupRace(attempt.ghosts??[],details.playerName);
     dashboard.hidden=true;
     raceTrack.hidden=false;
@@ -454,7 +446,7 @@ export function initFreePractice({onOpen,onClose}){
         return elements.map(element=>({element,word,expected:element.textContent||" "}));
       });
       editor={cells,cursor:0,highlighted:null};
-      spokenInstructions.textContent="Escribe el texto. Usa Retroceso para corregir errores y pulsa Enter al terminar para enviar.";
+      spokenInstructions.textContent="Escribe el texto. Usa Retroceso para corregir errores. El resultado se enviará al terminar.";
       editPosition();
     }
     // Visual playback starts on this device. Supabase measures the scored attempt.

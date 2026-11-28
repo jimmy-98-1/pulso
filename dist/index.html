@@ -10,8 +10,8 @@
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="keyboard.css">
   <link rel="stylesheet" href="flight-deck.css">
-  <link rel="stylesheet" href="free-practice.css?v=league-season">
-  <script type="module" src="game.js?v=league-season"></script>
+  <link rel="stylesheet" href="free-practice.css?v=league-rematch">
+  <script type="module" src="game.js?v=league-rematch"></script>
 </head>
 <body>
   <header class="top">
@@ -185,6 +185,11 @@
           <section class="panel league-pane" aria-labelledby="leagueRanksTitle">
             <h2 id="leagueRanksTitle">Clasificación acumulada</h2>
             <ol id="leaguePodium" aria-label="Podio"></ol>
+            <form id="podiumMessageForm" hidden>
+              <label for="podiumMessage">Tu mensaje para la liga</label>
+              <div><input id="podiumMessage" name="message" maxlength="80" placeholder="A ver quién me alcanza" autocomplete="off"><button class="secondary" type="submit">Guardar</button></div>
+              <p id="podiumMessageStatus" role="status"></p>
+            </form>
             <p id="leagueEmpty" hidden>La clasificación se abre con el primer resultado.</p>
             <table id="leagueTable" hidden>
               <thead><tr><th scope="col">Puesto</th><th scope="col">Piloto</th><th scope="col">Puntos</th></tr></thead>
@@ -239,7 +244,6 @@
         <p class="free-word-hint" aria-hidden="true"><kbd>Espacio</kbd> para pasar a la siguiente</p>
       </div>
       <p id="freeReady" class="sr-only" role="status"></p>
-      <button class="primary" id="submitLeagueText" type="button" hidden>Enviar resultado</button>
       <section class="panel free-keyboard-panel" aria-labelledby="freeKeyboardTitle"><h2 id="freeKeyboardTitle">Teclado guía</h2><div id="freeKeyboard"></div></section>
     </div>
   </dialog>
