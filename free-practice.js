@@ -32,6 +32,29 @@ export function initFreePractice({onOpen,onClose}){
   const chartMax=document.querySelector("#freeChartMax");
 
   const title=dialog.querySelector("h1");
+  const raceTrack=document.querySelector("#raceTrack");
+  const racePercent=document.querySelector("#racePercent");
+  const raceLanes=document.querySelector("#raceLanes");
+  const pilots=[
+    {name:"Tú",className:"race-you"},
+    {name:"Vega",className:"race-vega",pace:.72},
+    {name:"Nova",className:"race-nova",pace:.95},
+    {name:"Orión",className:"race-orion",pace:1.18}
+  ].map(pilot=>{
+    const lane=document.createElement("div");
+    lane.className="race-lane "+pilot.className;
+    const label=document.createElement("span");
+    label.className="race-pilot";
+    label.textContent=pilot.name;
+    const route=document.createElement("div");
+    route.className="race-route";
+    const ship=document.createElement("i");
+    ship.className="race-ship";
+    route.append(ship);
+    lane.append(label,route);
+    raceLanes.append(lane);
+    return {...pilot,route};
+  });
   const leagueButton=document.querySelector("#openLeague");
   let returnFocus=openButton;
   let challenge=null;
@@ -177,8 +200,20 @@ export function initFreePractice({onOpen,onClose}){
     chartArea.setAttribute("d",points.length>1?path+` L${points.at(-1)[0]},72 L${points[0][0]},72 Z`:"");
   }
 
+  function paintRace(elapsed){
+    if(!challenge) return;
+    const {typed,total,targetWpm}=challenge;
+    const progress=100*typed/total;
+    racePercent.value=Math.round(progress)+" %";
+    for(const pilot of pilots){
+      const percent=pilot.pace?Math.min(100,elapsed*targetWpm*pilot.pace/120/total):progress;
+      pilot.route.style.setProperty("--race-progress",percent+"%");
+    }
+  }
+
   function refreshStats(now=performance.now()){
-    const elapsed=started===null?0:now-started;
+    const elapsed=started===null?0:Math.max(0,now-started);
+    paintRace(elapsed);
     const seconds=Math.floor(elapsed/1000);
     const hours=Math.floor(seconds/3600);
     const clock=[Math.floor(seconds/60)%60,seconds%60].map(value=>String(value).padStart(2,"0")).join(":");
@@ -229,6 +264,7 @@ export function initFreePractice({onOpen,onClose}){
         continue;
       }
       hits.push(now);
+      if(challenge) challenge.typed++;
       current.classList.remove("current");
       current.classList.add("done");
       if(atSpace){
@@ -259,6 +295,7 @@ export function initFreePractice({onOpen,onClose}){
 
   function resetFree(){
     challenge=null;
+    raceTrack.hidden=true;
     input.disabled=false;
     title.textContent="Práctica libre";
     resetStats();
@@ -308,16 +345,18 @@ export function initFreePractice({onOpen,onClose}){
   input.addEventListener("keydown",event=>{
     if(!event.isComposing && (event.repeat || event.key==="Enter")) event.preventDefault();
   });
-  function startChallenge(attempt,challengeTitle,trigger,onFinish){
+  function startChallenge(attempt,details,trigger,onFinish){
     onOpen();
     returnFocus=trigger.isConnected?trigger:leagueButton;
     keyboardSlot.append(keyboard);
-    challenge={passage:attempt.passage,onFinish};
+    challenge={passage:attempt.passage,total:Array.from(attempt.passage).length,typed:0,targetWpm:details.target_wpm,onFinish};
+    raceTrack.hidden=false;
     keystrokes="";
-    title.textContent=challengeTitle;
+    title.textContent=details.title;
     input.disabled=false;
     resetStats();
     started=performance.now()-Math.max(0,Date.now()-Date.parse(attempt.started_at));
+    refreshStats();
     resetTrack();
     clearInterval(timer);
     timer=setInterval(refreshStats,250);

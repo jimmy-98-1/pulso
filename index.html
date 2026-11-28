@@ -10,8 +10,8 @@
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="keyboard.css">
   <link rel="stylesheet" href="flight-deck.css">
-  <link rel="stylesheet" href="free-practice.css?v=league-hub">
-  <script type="module" src="game.js?v=league-hub"></script>
+  <link rel="stylesheet" href="free-practice.css?v=space-race">
+  <script type="module" src="game.js?v=space-race"></script>
 </head>
 <body>
   <header class="top">
@@ -203,6 +203,14 @@
         <h1 id="freePracticeTitle">Práctica libre</h1>
         <button class="secondary free-exit" id="closeFree" type="button">Volver <kbd aria-hidden="true">Esc</kbd></button>
       </header>
+
+      <section id="raceTrack" hidden aria-labelledby="raceTrackTitle">
+        <header class="race-heading">
+          <div><h2 id="raceTrackTitle">Carrera orbital</h2><p>Tu nave avanza con cada acierto. Las otras naves siguen ritmos simulados.</p></div>
+          <output id="racePercent" aria-label="Trayecto completado" aria-live="off">0 %</output>
+        </header>
+        <div id="raceLanes" aria-hidden="true"></div>
+      </section>
 
       <div class="free-dashboard">
         <dl class="free-stats">

@@ -117,19 +117,38 @@ export function initLeague(freePractice){
     if(pending){status.textContent="Confirma el intento anterior antes de empezar otro.";return;}
     starting=true;
     button.disabled=true;
-    status.textContent="Abriendo reto…";
+    byId("leaveLeague").disabled=true;
     try{
+      for(let count=3;count>0;count--){
+        if(page.hidden || !button.isConnected) return;
+        status.dataset.launch=String(count);
+        status.textContent="Salida en "+count;
+        button.textContent="Salida en "+count;
+        await new Promise(resolve=>setTimeout(resolve,1000));
+      }
+      if(page.hidden || !button.isConnected) return;
+      delete status.dataset.launch;
+      status.textContent="Abriendo reto…";
       const [attempt]=await rpc("pulso_start_attempt",{p_challenge_id:challenge.id});
       if(page.hidden) return;
       status.textContent="";
       result.hidden=true;
-      freePractice.startChallenge(attempt,challenge.title,button,keystrokes=>{
+      freePractice.startChallenge(attempt,challenge,button,keystrokes=>{
         pending={p_attempt_id:attempt.attempt_id,p_keystrokes:keystrokes};
         freePractice.closePractice();
         void saveResult();
       });
     }catch(error){status.textContent=error.message||"No se pudo abrir el reto.";}
-    finally{starting=false;button.disabled=false;}
+    finally{
+      if(status.dataset.launch){
+        delete status.dataset.launch;
+        status.textContent="";
+      }
+      starting=false;
+      button.disabled=false;
+      button.textContent="Jugar reto";
+      byId("leaveLeague").disabled=false;
+    }
   }
 
   async function loadBoard(){
