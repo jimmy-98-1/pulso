@@ -1,4 +1,5 @@
 import {projectUrl,publishableKey} from "./league-config.js";
+import {shipStyle} from "./ship-style.js";
 
 const aliasDomain="pulso.invalid";
 const validAlias=/^[a-z0-9_-]{3,24}$/u;
@@ -14,6 +15,7 @@ export function initLeague(freePractice){
   const launch=byId("raceLaunch");
   const launchCount=byId("raceLaunchCount");
   let client;
+  let playerName;
   let pending;
   let saving=false;
   let starting=false;
@@ -29,27 +31,42 @@ export function initLeague(freePractice){
 
   async function renderBoard(){
     const [info,ranks]=await Promise.all([rpc("pulso_league"),rpc("pulso_leaderboard")]);
-    byId("leaguePlayer").textContent=info.player;
+    playerName=info.player;
+    byId("leaguePlayer").textContent=playerName;
     const challenges=byId("leagueChallenges");
     challenges.replaceChildren();
     for(const challenge of info.challenges){
       const item=document.createElement("article");
+      item.className="league-challenge";
+      const index=document.createElement("span");
+      index.className="league-level";
+      index.textContent=String(challenge.level??challenges.childElementCount+1).padStart(2,"0");
+      const content=document.createElement("div");
       const title=document.createElement("h3");
       title.textContent=challenge.title;
       const detail=document.createElement("p");
-      const best=challenge.best_score===null?"":" · Mejor nota "+number(challenge.best_score);
-      detail.textContent=challenge.author+" · Objetivo "+challenge.target_wpm+" PPM"+best;
+      detail.textContent="Objetivo "+challenge.target_wpm+" PPM";
+      content.append(title,detail);
+      const action=document.createElement("div");
+      action.className="league-challenge-action";
+      const best=document.createElement("strong");
+      const played=challenge.best_score!==null;
+      best.textContent=played?"Mejor: "+number(challenge.best_score)+" / 100":"Sin completar";
+      if(played) best.classList.add("league-complete");
       const start=document.createElement("button");
       start.type="button";
       start.className="primary";
-      start.textContent="Jugar reto";
+      start.textContent=played?"Mejorar":"Jugar";
+      start.setAttribute("aria-label",start.textContent+" "+challenge.title);
       start.addEventListener("click",()=>play(challenge,start));
-      item.append(title,detail,start);
+      action.append(best,start);
+      item.append(index,content,action);
       challenges.append(item);
     }
     if(!info.challenges.length) challenges.textContent="Todavía no hay retos abiertos.";
     const podium=byId("leaguePodium");
-    podium.replaceChildren(...ranks.slice(0,3).map(rank=>{
+    const leaders=ranks.filter(rank=>rank.challenges_played===undefined || rank.challenges_played>0).slice(0,3);
+    podium.replaceChildren(...leaders.map(rank=>{
       const card=document.createElement("li");
       card.dataset.place=rank.place;
       const place=document.createElement("span");
@@ -59,11 +76,14 @@ export function initLeague(freePractice){
       name.textContent=rank.display_name+(rank.is_you?" (tú)":"");
       const points=document.createElement("span");
       points.textContent=number(rank.points)+" pts";
-      card.append(place,name,points);
+      const ship=document.createElement("span");
+      ship.className="podium-ship "+shipStyle(rank.display_name);
+      ship.setAttribute("aria-hidden","true");
+      card.append(place,ship,name,points);
       return card;
     }));
-    podium.hidden=!ranks.length;
-    byId("leagueEmpty").hidden=Boolean(ranks.length);
+    podium.hidden=!leaders.length;
+    byId("leagueEmpty").hidden=Boolean(leaders.length);
     byId("leagueTable").hidden=!ranks.length;
     byId("leagueRanks").replaceChildren(...ranks.map(rank=>{
       const row=document.createElement("tr");
@@ -144,7 +164,7 @@ export function initLeague(freePractice){
       launch.close();
       status.textContent="";
       result.hidden=true;
-      freePractice.startChallenge(attempt,challenge,button,keystrokes=>{
+      freePractice.startChallenge(attempt,{...challenge,playerName},button,keystrokes=>{
         pending={p_attempt_id:attempt.attempt_id,p_keystrokes:keystrokes};
         freePractice.closePractice();
         void saveResult();
