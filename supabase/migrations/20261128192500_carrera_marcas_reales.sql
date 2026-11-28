@@ -65,6 +65,38 @@ $$;
 revoke execute on function public.pulso_launch_race(uuid, uuid) from public, anon, authenticated;
 grant execute on function public.pulso_launch_race(uuid, uuid) to authenticated;
 
+-- El texto anterior conserva sus intentos. Las marcas del nuevo reto se guardan aparte.
+with beginner as (
+  insert into pulso_private.challenges
+    (slug, title, author, source_url, passage, target_wpm, opens_at, closes_at)
+  values (
+    'una-luz-cerca-de-la-luna', 'Una luz cerca de la luna', 'PULSO',
+    'https://jimmy-98-1.github.io/pulso/',
+    'la nave sale de la base y cruza el cielo oscuro al pasar cerca de la luna los tres pilotos ven una luz suave que gira despacio juntos siguen la luz hasta encontrar un lugar seguro para volver a casa',
+    25, now(), now() + interval '7 days'
+  )
+  on conflict (slug) do nothing
+  returning id
+)
+update pulso_private.challenges as c
+set closes_at = least(c.closes_at, greatest(
+  now(),
+  c.opens_at + interval '1 millisecond',
+  coalesce((
+    select max(a.started_at + interval '20 minutes')
+    from pulso_private.attempts as a
+    where a.challenge_id = c.id and a.finished_at is null
+  ), now())
+))
+where exists (select 1 from beginner)
+  and c.slug in ('zapaticos-piloto', 'zapaticos-piloto-ampliado', 'quijote-capitulo-1')
+  and c.opens_at <= now()
+  and c.closes_at > now();
+
 notify pgrst, 'reload schema';
 
 commit;
+
+select title as reto, target_wpm as objetivo_ppm
+from pulso_private.challenges
+where slug = 'una-luz-cerca-de-la-luna';
