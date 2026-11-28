@@ -1,5 +1,8 @@
 import {projectUrl,publishableKey} from "./league-config.js";
 
+const aliasDomain="pulso.invalid";
+const validAlias=/^[a-z0-9_-]{3,24}$/u;
+
 export function initLeague(freePractice){
   const byId=id=>document.getElementById(id);
   const dialog=byId("league");
@@ -137,7 +140,14 @@ export function initLeague(freePractice){
     event.preventDefault();
     if(!client) return;
     const submit=form.querySelector("button");
-    const {email,password}=Object.fromEntries(new FormData(form));
+    const {alias,password}=Object.fromEntries(new FormData(form));
+    const normalizedAlias=alias.trim().toLowerCase();
+    if(!validAlias.test(normalizedAlias)){
+      status.textContent="El alias debe tener entre 3 y 24 caracteres: letras sin tilde, números, guiones o guiones bajos.";
+      form.elements.namedItem("alias").focus();
+      return;
+    }
+    const email=normalizedAlias+"@"+aliasDomain;
     submit.disabled=true;
     status.textContent="Iniciando sesión…";
     try{
@@ -147,7 +157,7 @@ export function initLeague(freePractice){
       await renderBoard();
       status.textContent="";
     }catch(error){
-      status.textContent=error.code==="42501"?error.message:"No se pudo entrar. Comprueba el correo y la contraseña.";
+      status.textContent=error.code==="42501"?error.message:"No se pudo entrar. Comprueba el alias y la contraseña.";
     }finally{submit.disabled=false;}
   });
 
