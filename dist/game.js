@@ -1,7 +1,7 @@
 import {burst, drawOrbit} from "./orbit.js";
 import {flashKey, guideKey} from "./keyboard.js";
-import {initFreePractice} from "./free-practice.js";
-import {initLeague} from "./league.js";
+import {initFreePractice} from "./free-practice.js?v=league-hub";
+import {initLeague} from "./league.js?v=league-hub";
 import {chooseCoachMessage} from "./coach.js";
 
 import {missions, tiers} from "./campaign.js";
@@ -38,7 +38,7 @@ const coach = $("coach");
 let reportAction;
 const welcome = $("welcome");
 const reduced = matchMedia("(prefers-reduced-motion: reduce)");
-const views = ["fly","map","lab"];
+const views = ["fly","map","lab","freeHub","league"];
 const counts = {};
 let view = "fly";
 let mission = missions[0];
@@ -98,10 +98,11 @@ function show(target){
   view=target;
   for(const id of views) $(id).hidden = id!==target;
   for(const button of document.querySelectorAll("[data-view]")){
-    if(button.dataset.view===target) button.setAttribute("aria-current","page");
+    if(button.dataset.view===(target==="league"?"freeHub":target)) button.setAttribute("aria-current","page");
     else button.removeAttribute("aria-current");
   }
   if(target==="map") paintMissions();
+  if(target==="league") void league.load();
   if(target==="lab"){
     $("pilotName").value=saved.pilotName;
     $("pilotStatus").textContent="";
@@ -445,7 +446,7 @@ input.addEventListener("keydown",event=>{
   if(event.key==="Enter" && !event.isComposing){event.preventDefault();hit(" ");}
 });
 const freePractice=initFreePractice({onOpen:pause,onClose:paintHints});
-initLeague(freePractice);
+const league=initLeague(freePractice);
 
 document.addEventListener("keydown",event=>{
   if(freePractice.dialog.open || report.open || welcome.open || event.isComposing || view!=="fly") return;

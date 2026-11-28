@@ -10,8 +10,8 @@
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="keyboard.css">
   <link rel="stylesheet" href="flight-deck.css">
-  <link rel="stylesheet" href="free-practice.css">
-  <script type="module" src="game.js"></script>
+  <link rel="stylesheet" href="free-practice.css?v=league-hub">
+  <script type="module" src="game.js?v=league-hub"></script>
 </head>
 <body>
   <header class="top">
@@ -19,7 +19,7 @@
       <div class="brand"><span class="logo" aria-hidden="true"><svg viewBox="0 0 32 32"><path d="M4 16h6l4-8 4 16 4-8h6"/></svg></span><div><strong>PULSO<span>.</span></strong><small>MECANOGRAFÍA ARCADE</small></div></div>
       <nav aria-label="Secciones">
         <button type="button" data-view="fly" aria-current="page"><span aria-hidden="true">◈</span> Practicar</button>
-        <button type="button" id="openFree">Modo libre</button>
+        <button type="button" data-view="freeHub"><span aria-hidden="true">✧</span> Modo libre</button>
         <button type="button" data-view="map"><span aria-hidden="true">⌘</span> Misiones</button>
         <button type="button" data-view="lab"><span aria-hidden="true">⌁</span> Perfil</button>
       </nav>
@@ -138,14 +138,70 @@
         <section class="panel lab-card"><h2>Historial de vuelo</h2><div id="history"></div></section>
       </div>
     </section>
+    <section id="freeHub" class="mode-section" hidden aria-labelledby="freeHubTitle">
+      <header class="mode-hero">
+        <div><h1 id="freeHubTitle">Modo libre<span>.</span></h1><p>Elige cómo quieres practicar hoy.</p></div>
+        <div class="mode-hero-art" aria-hidden="true">✦</div>
+      </header>
+      <div class="mode-grid">
+        <article class="panel mode-card mode-card-free">
+          <span class="mode-icon" aria-hidden="true">∞</span>
+          <h2>Libre</h2>
+          <p>Escribe palabras a tu ritmo con el teclado guía. La sesión dura lo que tú quieras.</p>
+          <button class="primary" id="openFree" type="button">Empezar práctica <span aria-hidden="true">→</span></button>
+        </article>
+        <article class="panel mode-card mode-card-league">
+          <span class="mode-icon" aria-hidden="true">✦</span>
+          <h2>Liga</h2>
+          <p>Elige un texto, mejora tu marca y suma puntos en la clasificación privada.</p>
+          <button class="primary" id="openLeague" data-go="league" type="button">Entrar en la liga <span aria-hidden="true">→</span></button>
+        </article>
+      </div>
+    </section>
+
+    <section id="league" class="mode-section" hidden aria-labelledby="leagueTitle">
+      <button class="secondary" id="closeLeague" data-go="freeHub" type="button">← Modos de práctica</button>
+      <header class="mode-hero league-hero">
+        <div><h1 id="leagueTitle">Liga privada<span>.</span></h1><p>Elige un reto y sube en la clasificación con tu mejor marca.</p></div>
+        <div class="mode-hero-art" aria-hidden="true">✦</div>
+      </header>
+      <p id="leagueStatus" role="status"></p>
+      <form id="leagueLogin" class="panel league-pane" hidden>
+        <h2>Acceso a la liga</h2>
+        <label>Alias<input type="text" name="alias" maxlength="24" placeholder="jimmy" autocomplete="username" autocapitalize="none" spellcheck="false" aria-describedby="leagueAliasHelp" required></label>
+        <p id="leagueAliasHelp">Usa el alias que te ha dado quien organiza la liga.</p>
+        <label>Contraseña<input type="password" name="password" autocomplete="current-password" required></label>
+        <button class="primary" type="submit">Entrar</button>
+      </form>
+      <section id="leagueBoard" hidden aria-label="Retos y clasificación">
+        <div class="league-heading"><strong id="leaguePlayer"></strong><button class="secondary" id="leaveLeague" type="button">Cerrar sesión</button></div>
+        <section id="leagueResult" class="panel league-pane" hidden aria-label="Resultado del reto" aria-live="polite"></section>
+        <button class="primary" id="retryLeague" type="button" hidden>Reintentar envío</button>
+        <div class="league-layout">
+          <section class="panel league-pane" aria-labelledby="leagueChallengesTitle">
+            <h2 id="leagueChallengesTitle">Elige un reto</h2>
+            <div id="leagueChallenges"></div>
+          </section>
+          <section class="panel league-pane" aria-labelledby="leagueRanksTitle">
+            <h2 id="leagueRanksTitle">Clasificación acumulada</h2>
+            <ol id="leaguePodium" aria-label="Podio"></ol>
+            <p id="leagueEmpty" hidden>La clasificación se abre con el primer resultado.</p>
+            <table id="leagueTable" hidden>
+              <thead><tr><th scope="col">Puesto</th><th scope="col">Piloto</th><th scope="col">Puntos</th></tr></thead>
+              <tbody id="leagueRanks"></tbody>
+            </table>
+          </section>
+        </div>
+      </section>
+    </section>
     <footer><span>PULSO / Mecanografía en español</span><span>Progreso guardado en este navegador</span></footer>
   </main>
 
-  <dialog id="freePractice" aria-label="Modo libre de mecanografía">
+  <dialog id="freePractice" aria-labelledby="freePracticeTitle">
     <div class="free-practice-content">
       <header class="free-practice-header">
-        <h1>Modo libre</h1>
-        <div class="free-actions"><button class="secondary" id="openLeague" type="button">Liga privada</button><button class="secondary free-exit" id="closeFree" type="button">Salir <kbd aria-hidden="true">Esc</kbd></button></div>
+        <h1 id="freePracticeTitle">Práctica libre</h1>
+        <button class="secondary free-exit" id="closeFree" type="button">Volver <kbd aria-hidden="true">Esc</kbd></button>
       </header>
 
       <div class="free-dashboard">
@@ -175,31 +231,8 @@
         <p class="free-word-hint" aria-hidden="true"><kbd>Espacio</kbd> para pasar a la siguiente</p>
       </div>
       <p id="freeReady" class="sr-only" role="status"></p>
-      <div id="freeKeyboard"></div>
+      <section class="panel free-keyboard-panel" aria-labelledby="freeKeyboardTitle"><h2 id="freeKeyboardTitle">Teclado guía</h2><div id="freeKeyboard"></div></section>
     </div>
-  </dialog>
-
-  <dialog id="league" aria-labelledby="leagueTitle">
-    <div class="league-heading">
-      <h2 id="leagueTitle">Liga privada</h2>
-      <button class="secondary" id="closeLeague" type="button">Volver</button>
-    </div>
-    <p id="leagueStatus" role="status"></p>
-    <form id="leagueLogin" hidden>
-      <label>Alias<input type="text" name="alias" maxlength="24" placeholder="jimmy" autocomplete="username" autocapitalize="none" spellcheck="false" aria-describedby="leagueAliasHelp" required></label>
-      <p id="leagueAliasHelp">Usa el alias que te ha dado quien organiza la liga.</p>
-      <label>Contraseña<input type="password" name="password" autocomplete="current-password" required></label>
-      <button class="primary" type="submit">Entrar</button>
-    </form>
-    <section id="leagueBoard" hidden aria-label="Retos y clasificación">
-      <div class="league-heading"><strong id="leaguePlayer"></strong><button class="secondary" id="leaveLeague" type="button">Cerrar sesión</button></div>
-      <section id="leagueResult" hidden aria-live="polite"></section>
-      <button class="primary" id="retryLeague" type="button" hidden>Reintentar envío</button>
-      <h3>Retos abiertos</h3>
-      <div id="leagueChallenges"></div>
-      <h3>Clasificación acumulada</h3>
-      <ol id="leagueRanks"></ol>
-    </section>
   </dialog>
 
   <dialog id="welcome" aria-labelledby="welcomeTitle">
