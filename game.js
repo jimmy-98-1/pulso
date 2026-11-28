@@ -1,6 +1,6 @@
 import {burst, drawOrbit} from "./orbit.js";
 import {flashKey, guideKey} from "./keyboard.js";
-import {initFreePractice} from "./free-practice.js?v=real-race";
+import {initFreePractice} from "./free-practice.js?v=race-clock";
 import {initLeague} from "./league.js?v=real-race";
 import {chooseCoachMessage} from "./coach.js";
 
