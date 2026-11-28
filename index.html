@@ -10,8 +10,8 @@
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="keyboard.css">
   <link rel="stylesheet" href="flight-deck.css">
-  <link rel="stylesheet" href="free-practice.css?v=space-race">
-  <script type="module" src="game.js?v=space-race"></script>
+  <link rel="stylesheet" href="free-practice.css?v=real-race">
+  <script type="module" src="game.js?v=real-race"></script>
 </head>
 <body>
   <header class="top">
@@ -206,13 +206,13 @@
 
       <section id="raceTrack" hidden aria-labelledby="raceTrackTitle">
         <header class="race-heading">
-          <div><h2 id="raceTrackTitle">Carrera orbital</h2><p>Tu nave avanza con cada acierto. Las otras naves siguen ritmos simulados.</p></div>
+          <div><h2 id="raceTrackTitle">Carrera orbital</h2><p id="raceDescription">Tu nave avanza con cada acierto.</p></div>
           <output id="racePercent" aria-label="Trayecto completado" aria-live="off">0 %</output>
         </header>
         <div id="raceLanes" aria-hidden="true"></div>
       </section>
 
-      <div class="free-dashboard">
+      <div class="free-dashboard" id="freeDashboard">
         <dl class="free-stats">
           <div><dt>Tiempo</dt><dd id="freeTime">00:00</dd></div>
           <div><dt>RPM</dt><dd id="freeRate">0</dd><span>Pulsaciones correctas/min</span></div>
@@ -241,6 +241,13 @@
       <p id="freeReady" class="sr-only" role="status"></p>
       <section class="panel free-keyboard-panel" aria-labelledby="freeKeyboardTitle"><h2 id="freeKeyboardTitle">Teclado guía</h2><div id="freeKeyboard"></div></section>
     </div>
+  </dialog>
+
+  <dialog id="raceLaunch" aria-labelledby="raceLaunchTitle" aria-describedby="raceLaunchChallenge">
+    <h2 id="raceLaunchTitle">Secuencia de despegue</h2>
+    <p id="raceLaunchChallenge"></p>
+    <div class="launch-dial"><output id="raceLaunchCount" role="status"></output></div>
+    <button class="secondary" id="cancelLaunch" type="button">Cancelar</button>
   </dialog>
 
   <dialog id="welcome" aria-labelledby="welcomeTitle">

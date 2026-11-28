@@ -11,6 +11,8 @@ export function initLeague(freePractice){
   const status=byId("leagueStatus");
   const result=byId("leagueResult");
   const retry=byId("retryLeague");
+  const launch=byId("raceLaunch");
+  const launchCount=byId("raceLaunchCount");
   let client;
   let pending;
   let saving=false;
@@ -119,18 +121,27 @@ export function initLeague(freePractice){
     button.disabled=true;
     byId("leaveLeague").disabled=true;
     try{
+      byId("raceLaunchChallenge").textContent=challenge.title;
+      launch.showModal();
       for(let count=3;count>0;count--){
-        if(page.hidden || !button.isConnected) return;
-        status.dataset.launch=String(count);
-        status.textContent="Salida en "+count;
-        button.textContent="Salida en "+count;
+        if(!launch.open) return;
+        launchCount.textContent=count;
+        launchCount.dataset.step=count;
         await new Promise(resolve=>setTimeout(resolve,1000));
       }
-      if(page.hidden || !button.isConnected) return;
-      delete status.dataset.launch;
-      status.textContent="Abriendo reto…";
-      const [attempt]=await rpc("pulso_start_attempt",{p_challenge_id:challenge.id});
-      if(page.hidden) return;
+      if(!launch.open) return;
+      launchCount.textContent="¡Salida!";
+      launchCount.dataset.step="go";
+      let attempts;
+      try{
+        attempts=await rpc("pulso_launch_race",{p_challenge_id:challenge.id,p_launch_id:crypto.randomUUID()});
+      }catch(error){
+        if(error.code!=="PGRST202") throw error;
+        attempts=await rpc("pulso_start_attempt",{p_challenge_id:challenge.id});
+      }
+      if(!launch.open || page.hidden) return;
+      const [attempt]=attempts;
+      launch.close();
       status.textContent="";
       result.hidden=true;
       freePractice.startChallenge(attempt,challenge,button,keystrokes=>{
@@ -140,13 +151,10 @@ export function initLeague(freePractice){
       });
     }catch(error){status.textContent=error.message||"No se pudo abrir el reto.";}
     finally{
-      if(status.dataset.launch){
-        delete status.dataset.launch;
-        status.textContent="";
-      }
+      if(launch.open) launch.close();
       starting=false;
       button.disabled=false;
-      button.textContent="Jugar reto";
+      if(!freePractice.dialog.open && button.isConnected) button.focus({preventScroll:true});
       byId("leaveLeague").disabled=false;
     }
   }
@@ -209,6 +217,7 @@ export function initLeague(freePractice){
     form.hidden=false;
     status.textContent="";
   });
+  byId("cancelLaunch").addEventListener("click",()=>launch.close());
   retry.addEventListener("click",saveResult);
   return {
     load(){
