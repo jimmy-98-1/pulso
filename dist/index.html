@@ -3,15 +3,15 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="theme-color" content="#1d2631">
+  <meta name="theme-color" content="#101526">
   <meta name="description" content="Un simulador de vuelo para aprender mecanografía en español.">
   <title>Pulso — Mecanografía arcade</title>
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='9' fill='%23aed9c7'/%3E%3Cpath d='M7 21h8l4-9 4 16 4-7h6' fill='none' stroke='%2312150b' stroke-width='2.5'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="style.css">
-  <link rel="stylesheet" href="keyboard.css?v=slate-paula">
-  <link rel="stylesheet" href="flight-deck.css?v=slate-paula">
-  <link rel="stylesheet" href="free-practice.css?v=finish-line">
-  <script type="module" src="game.js?v=finish-line"></script>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='9' fill='%23b7a8f5'/%3E%3Cpath d='M7 21h8l4-9 4 16 4-7h6' fill='none' stroke='%23101526' stroke-width='2.5'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="style.css?v=arcade-night">
+  <link rel="stylesheet" href="keyboard.css?v=arcade-night">
+  <link rel="stylesheet" href="flight-deck.css?v=arcade-night">
+  <link rel="stylesheet" href="free-practice.css?v=arcade-night">
+  <script type="module" src="game.js?v=arcade-night"></script>
 </head>
 <body>
   <header class="top">
@@ -161,9 +161,9 @@
 
     <section id="league" class="mode-section" hidden aria-labelledby="leagueTitle">
       <button class="secondary" id="closeLeague" data-go="freeHub" type="button">← Modos de práctica</button>
-      <header class="mode-hero league-hero">
-        <div><h1 id="leagueTitle">Liga privada<span>.</span></h1><p>Elige un reto y sube en la clasificación con tu mejor marca.</p></div>
-        <div class="mode-hero-art" aria-hidden="true">✦</div>
+      <header class="league-hero">
+        <h1 id="leagueTitle"><span aria-hidden="true">✦</span> Liga privada</h1>
+        <p>Elige un reto y sube en la clasificación con tu mejor marca.</p>
       </header>
       <p id="leagueStatus" role="status"></p>
       <form id="leagueLogin" class="panel league-pane" hidden>
@@ -177,26 +177,28 @@
         <div class="league-heading"><strong id="leaguePlayer"></strong><button class="secondary" id="leaveLeague" type="button">Cerrar sesión</button></div>
         <section id="leagueResult" class="panel league-pane" hidden aria-label="Resultado del reto" aria-live="polite"></section>
         <button class="primary" id="retryLeague" type="button" hidden>Reintentar envío</button>
-        <div class="league-layout">
-          <section class="panel league-pane" aria-labelledby="leagueChallengesTitle">
-            <h2 id="leagueChallengesTitle">Elige un reto</h2>
-            <div id="leagueChallenges"></div>
-          </section>
-          <section class="panel league-pane" aria-labelledby="leagueRanksTitle">
-            <h2 id="leagueRanksTitle">Clasificación acumulada</h2>
-            <ol id="leaguePodium" aria-label="Podio"></ol>
-            <form id="podiumMessageForm" hidden>
-              <label for="podiumMessage">Tu mensaje para la liga</label>
-              <div><input id="podiumMessage" name="message" maxlength="80" placeholder="A ver quién me alcanza" autocomplete="off"><button class="secondary" type="submit">Guardar</button></div>
-              <p id="podiumMessageStatus" role="status"></p>
-            </form>
-            <p id="leagueEmpty" hidden>La clasificación se abre con el primer resultado.</p>
-            <table id="leagueTable" hidden>
-              <thead><tr><th scope="col">Puesto</th><th scope="col">Piloto</th><th scope="col">Puntos</th></tr></thead>
-              <tbody id="leagueRanks"></tbody>
-            </table>
-          </section>
-        </div>
+        <section class="panel league-pane league-podium-pane" aria-labelledby="leagueRanksTitle">
+          <div class="league-pane-heading">
+            <h2 id="leagueRanksTitle">Podio</h2>
+            <button class="secondary" id="leagueToggleRanks" type="button" aria-expanded="false" aria-controls="leagueTable" hidden>Ver clasificación</button>
+          </div>
+          <ol id="leaguePodium" aria-label="Tres primeros puestos"></ol>
+          <p id="leagueEmpty" hidden>La clasificación se abre con el primer resultado.</p>
+          <button class="secondary podium-edit" id="podiumEditFallback" type="button" aria-expanded="false" aria-controls="podiumMessageForm" hidden>Editar mi mensaje</button>
+          <form id="podiumMessageForm" hidden>
+            <label for="podiumMessage">Tu mensaje para la liga</label>
+            <div><input id="podiumMessage" name="message" maxlength="80" placeholder="A ver quién me alcanza" autocomplete="off"><button class="primary" type="submit">Guardar</button><button class="secondary" id="cancelPodiumMessage" type="button">Cancelar</button></div>
+          </form>
+          <p id="podiumMessageStatus" role="status"></p>
+          <table id="leagueTable" hidden>
+            <thead><tr><th scope="col">Puesto</th><th scope="col">Piloto</th><th scope="col">Puntos</th></tr></thead>
+            <tbody id="leagueRanks"></tbody>
+          </table>
+        </section>
+        <section class="panel league-pane" aria-labelledby="leagueChallengesTitle">
+          <h2 id="leagueChallengesTitle">Elige un reto</h2>
+          <div id="leagueChallenges"></div>
+        </section>
       </section>
     </section>
     <footer><span>PULSO / Mecanografía en español</span><span>Progreso guardado en este navegador</span></footer>
@@ -227,9 +229,9 @@
           <figcaption id="freeChartTitle">Ritmo <span>Últimos 45 s</span></figcaption>
           <div class="free-chart-plot">
             <svg viewBox="0 0 450 76" preserveAspectRatio="none" aria-hidden="true">
-              <defs><linearGradient id="freeChartFill" x2="0" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#84cbb9" stop-opacity=".26"/><stop offset="1" stop-color="#84cbb9" stop-opacity="0"/></linearGradient></defs>
+              <defs><linearGradient id="freeChartFill" x2="0" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#b7a8f5" stop-opacity=".26"/><stop offset="1" stop-color="#b7a8f5" stop-opacity="0"/></linearGradient></defs>
               <path id="freeChartArea" fill="url(#freeChartFill)"></path>
-              <path id="freeChartLine" fill="none" stroke="#a2decd" stroke-width="2" vector-effect="non-scaling-stroke"></path>
+              <path id="freeChartLine" fill="none" stroke="#b7a8f5" stroke-width="2" vector-effect="non-scaling-stroke"></path>
             </svg>
             <span id="freeChartMax" aria-hidden="true">60</span>
           </div>
