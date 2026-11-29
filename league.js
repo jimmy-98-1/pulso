@@ -3,6 +3,7 @@ import {shipStyle} from "./ship-style.js?v=slate-paula";
 
 const aliasDomain="pulso.invalid";
 const validAlias=/^[a-z0-9_-]{3,24}$/u;
+const refreshIntervalMs=10_000;
 
 export function initLeague(freePractice){
   const byId=id=>document.getElementById(id);
@@ -29,6 +30,12 @@ export function initLeague(freePractice){
   let saving=false;
   let starting=false;
   let loading;
+  let refreshTimer;
+  let refreshing=false;
+  let signingOut=false;
+  let boardVersion=0;
+  let challengesSnapshot;
+  let standingsSnapshot;
   const format=new Intl.NumberFormat("es-ES",{maximumFractionDigits:2});
   const number=value=>format.format(Number(value));
 
@@ -65,6 +72,7 @@ export function initLeague(freePractice){
   }
 
   async function renderBoard(){
+    const version=++boardVersion;
     const [info,ranks]=await Promise.all([
       rpc("pulso_league"),
       rpc("pulso_podium").catch(error=>{
@@ -72,13 +80,32 @@ export function initLeague(freePractice){
         throw error;
       })
     ]);
+    if(version!==boardVersion) return;
     const canEditMessage=typeof info.podium_message==="string";
     messageForm.hidden ||= !canEditMessage;
     if(messageInput.value===savedMessage || messageForm.hidden) messageInput.value=info.podium_message??"";
     savedMessage=info.podium_message??"";
     playerName=info.player;
     byId("leaguePlayer").textContent=playerName;
+    const nextChallenges=JSON.stringify([playerName,info.strict_race,info.challenges]);
+    if(nextChallenges!==challengesSnapshot){
+      paintChallenges(info);
+      challengesSnapshot=nextChallenges;
+    }
+    const nextStandings=JSON.stringify([canEditMessage,ranks]);
+    if(nextStandings!==standingsSnapshot){
+      paintStandings(ranks,canEditMessage);
+      standingsSnapshot=nextStandings;
+    }
+    form.hidden=true;
+    board.hidden=false;
+  }
+
+  function paintChallenges(info){
     const challenges=byId("leagueChallenges");
+    const focusedChallenge=challenges.contains(document.activeElement)
+      ? document.activeElement.closest(".league-challenge")?.dataset.challenge
+      : null;
     challenges.replaceChildren();
     const lastChallenge=localStorage.getItem(lastChallengeKey());
     for(const challenge of info.challenges){
@@ -121,8 +148,12 @@ export function initLeague(freePractice){
       action.append(best,start);
       item.append(index,content,action);
       challenges.append(item);
+      if(challenge.id===focusedChallenge) start.focus({preventScroll:true});
     }
     if(!info.challenges.length) challenges.textContent="Todavía no hay retos abiertos.";
+  }
+
+  function paintStandings(ranks,canEditMessage){
     const podium=byId("leaguePodium");
     const leaders=ranks.slice(0,3);
     const refocusMessage=document.activeElement===messageToggle;
@@ -189,8 +220,6 @@ export function initLeague(freePractice){
       }
       return row;
     }));
-    form.hidden=true;
-    board.hidden=false;
   }
 
   async function saveResult(){
@@ -291,6 +320,15 @@ export function initLeague(freePractice){
     }
   }
 
+  async function refreshBoard(){
+    if(page.hidden || document.hidden || board.hidden || loading || refreshing || signingOut ||
+       starting || saving || messageSubmit.disabled || freePractice.dialog.open) return;
+    refreshing=true;
+    try{await renderBoard();}
+    catch{/* Keep the last standings and retry on the next refresh. */}
+    finally{refreshing=false;}
+  }
+
   async function loadBoard(){
     if(!publishableKey){
       status.textContent="La conexión de la liga se está preparando.";
@@ -340,8 +378,11 @@ export function initLeague(freePractice){
   });
 
   byId("leaveLeague").addEventListener("click",async()=>{
-    if(messageSubmit.disabled) return;
+    if(messageSubmit.disabled || signingOut) return;
+    signingOut=true;
+    ++boardVersion;
     const {error}=await client.auth.signOut({scope:"local"});
+    signingOut=false;
     if(error){status.textContent="No se pudo cerrar la sesión.";return;}
     pending=null;
     retry.hidden=true;
@@ -379,10 +420,18 @@ export function initLeague(freePractice){
 
   byId("cancelLaunch").addEventListener("click",()=>launch.close());
   retry.addEventListener("click",saveResult);
+  document.addEventListener("visibilitychange",refreshBoard);
+  window.addEventListener("focus",refreshBoard);
+  window.addEventListener("online",refreshBoard);
   return {
     load(){
+      refreshTimer??=window.setInterval(refreshBoard,refreshIntervalMs);
       loading??=loadBoard().finally(()=>{loading=undefined;});
       return loading;
+    },
+    leave(){
+      window.clearInterval(refreshTimer);
+      refreshTimer=undefined;
     }
   };
 }
