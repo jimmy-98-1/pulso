@@ -192,7 +192,10 @@ export function initLeague(freePractice){
       if(rank.message){
         const quote=document.createElement("p");
         quote.className="podium-message podium-bubble";
-        quote.textContent=rank.message;
+        const message=document.createElement("span");
+        message.textContent=rank.message;
+        if(rank.message.length>32) message.tabIndex=0;
+        quote.append(message);
         flight.append(quote);
       }
       flight.append(ship);
@@ -200,7 +203,9 @@ export function initLeague(freePractice){
         const edit=document.createElement("button");
         edit.type="button";
         edit.className="secondary podium-edit";
-        edit.textContent="Editar mi mensaje";
+        edit.textContent="✎";
+        edit.title="Editar mi mensaje";
+        edit.setAttribute("aria-label","Editar mi mensaje");
         edit.setAttribute("aria-controls",messageForm.id);
         edit.addEventListener("click",()=>showMessageEditor(messageForm.hidden));
         flight.append(edit);
