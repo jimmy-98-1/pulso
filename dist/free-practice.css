@@ -705,3 +705,61 @@ dialog:has(#raceTrack:not([hidden])) .free-chart-plot { height:42px; }
   @keyframes podium-glints { 0%,100% { opacity:.26; } 50% { opacity:.95; } }
   @keyframes podium-light { 0%,100% { opacity:.32; } 50% { opacity:.62; } }
 }
+
+#league:not([data-mode="live"]) .live-only,
+#league[data-mode="live"] .tournament-only { display:none; }
+.mode-card-live {
+  grid-column:1 / -1;
+  grid-template-rows:1fr;
+  background:radial-gradient(ellipse at 90% 35%,#28577575,transparent 52%),var(--panel);
+}
+.mode-card-live .mode-card-body { grid-template-columns:auto minmax(0,1fr) auto; align-items:center; }
+.mode-card-live button { grid-column:3; }
+.live-setup { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:20px; }
+.live-setup form, .live-lobby { display:grid; align-content:start; gap:9px; }
+.live-setup button { justify-self:start; }
+.live-setup h2,.live-lobby h2 { margin:0; }
+.live-setup :is(input,select), .live-lobby input {
+  min-width:0;
+  padding:9px;
+  border:1px solid var(--line);
+  border-radius:6px;
+  background:var(--bg);
+  color:var(--text);
+  font:inherit;
+}
+.live-actions { display:flex; gap:8px; flex-wrap:wrap; }
+.live-actions input { flex:1 1 250px; }
+#livePilots { margin:4px 0; padding:0; list-style:none; }
+#livePilots li { display:flex; flex-wrap:wrap; justify-content:space-between; gap:6px; border-bottom:1px solid var(--line); padding:10px 0; }
+#livePilots span { color:var(--muted); }
+#liveStatus:not(:empty) { margin-top:10px; }
+@media(max-width:650px){
+  .live-setup { grid-template-columns:1fr; }
+  .mode-card-live .mode-card-body { grid-template-columns:auto minmax(0,1fr); }
+  .mode-card-live button { grid-column:2; }
+}
+
+.race-position { --engine-power:0; --engine-color:#efc28a; visibility:visible; pointer-events:none; }
+.race-trail {
+  position:absolute;
+  top:50%;
+  left:0;
+  width:clamp(36px,8vw,95px);
+  height:7px;
+  opacity:calc(var(--engine-power) * .9);
+  transform:translate(-80%,-50%) scaleX(calc(.22 + .78 * var(--engine-power)));
+  transform-origin:right center;
+  border-radius:100% 28% 28% 100%;
+  background:linear-gradient(90deg,transparent,var(--engine-color) 79%,#fff2d4);
+  box-shadow:0 0 10px -1px var(--engine-color);
+}
+.race-position .race-ship {
+  opacity:calc(.74 + .26 * var(--engine-power));
+  filter:brightness(calc(.8 + .29 * var(--engine-power)))
+    drop-shadow(0 0 calc(1px + 5px * var(--engine-power)) var(--engine-color));
+}
+@media(prefers-reduced-motion:reduce){
+  .race-trail { display:none; }
+  .race-position .race-ship { opacity:1; filter:drop-shadow(0 3px 4px #050c18b0); }
+}

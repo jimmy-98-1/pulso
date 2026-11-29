@@ -1,7 +1,7 @@
 import {burst, drawOrbit} from "./orbit.js";
 import {flashKey, guideKey} from "./keyboard.js";
-import {initFreePractice} from "./free-practice.js?v=vuelo-fluido";
-import {initLeague} from "./league.js?v=podio-lunar";
+import {initFreePractice} from "./free-practice.js?v=carrera-en-directo";
+import {initLeague} from "./league.js?v=carrera-en-directo";
 import {chooseCoachMessage} from "./coach.js";
 
 import {missions, tiers} from "./campaign.js";
@@ -95,6 +95,8 @@ function paintProfile(){
 }
 function show(target){
   if(state==="active" && target!=="fly") pause();
+  const live=target==="live";
+  if(live) target="league";
   view=target;
   for(const id of views) $(id).hidden = id!==target;
   for(const button of document.querySelectorAll("[data-view]")){
@@ -102,7 +104,7 @@ function show(target){
     else button.removeAttribute("aria-current");
   }
   if(target==="map") paintMissions();
-  if(target==="league") void league.load();
+  if(target==="league") void league.load(live);
   else league.leave();
   if(target==="lab"){
     $("pilotName").value=saved.pilotName;

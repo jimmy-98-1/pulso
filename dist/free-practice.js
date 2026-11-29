@@ -65,7 +65,7 @@ export function initFreePractice({onOpen,onClose}){
   let lastFrame=0;
   let raceFrame=0;
   let previousRaceFrame=0;
-  let displayedProgress=0;
+
   let position=0;
   let letters=[];
   let composing=false;
@@ -206,7 +206,7 @@ export function initFreePractice({onOpen,onClose}){
     chartArea.setAttribute("d",points.length>1?path+` L${points.at(-1)[0]},72 L${points[0][0]},72 Z`:"");
   }
 
-  function setupRace(ghosts,playerName){
+  function setupRace(ghosts,playerName,live){
     const racers=[{display_name:"Tú",shipName:playerName},...ghosts.slice(0,2)];
     raceLanes.replaceChildren();
     pilots=Array.from({length:3},(_,index)=>{
@@ -226,7 +226,9 @@ export function initFreePractice({onOpen,onClose}){
         carrier.className="race-position";
         const ship=document.createElement("i");
         ship.className="race-ship "+shipStyle(pilot.shipName??pilot.display_name);
-        carrier.append(ship);
+        const trail=document.createElement("span");
+        trail.className="race-trail";
+        carrier.append(trail,ship);
         route.append(carrier);
       }
       lane.append(label,route);
@@ -235,9 +237,9 @@ export function initFreePractice({onOpen,onClose}){
       const splits=pilot?.splits_ms;
       const checkpoints=splits?.length===3 && splits.every((split,index)=>Number.isFinite(split)
         && split>=(splits[index-1]??0) && split<=duration)?[0,...splits,duration]:null;
-      return {carrier,duration,checkpoints,progress:0};
+      return {carrier,duration,checkpoints,id:pilot?.id,goal:0,displayed:0,progress:0,speed:0,lastAdvance:0,lastGoal:0};
     });
-    raceDescription.textContent=ghosts.length
+    raceDescription.textContent=live?"El avance de los demás pilotos se comparte en directo.":ghosts.length
       ?"Las naves rivales siguen el ritmo de sus mejores marcas."
       :"Cuando otra persona termine este reto, verás su nave aquí.";
   }
@@ -251,25 +253,48 @@ export function initFreePractice({onOpen,onClose}){
 
   function paintRace(now,immediate){
     const elapsed=Math.max(0,now-started);
-    const goal=100*challenge.typed/challenge.total;
-    if(immediate || Math.abs(goal-displayedProgress)<.015){
-      displayedProgress=goal;
-    }else{
-      const delta=previousRaceFrame?Math.min(100,now-previousRaceFrame):16.7;
-      displayedProgress+=(goal-displayedProgress)*-Math.expm1(-delta/72);
-    }
+    const delta=previousRaceFrame?Math.min(250,Math.max(1,now-previousRaceFrame)):16.7;
     previousRaceFrame=now;
-    positionShip(pilots[0],displayedProgress);
-    for(let index=1;index<pilots.length;index++){
-      const pilot=pilots[index];
-      if(!(pilot.duration>0)) continue;
-      let progress=Math.min(100,100*elapsed/pilot.duration);
-      if(pilot.checkpoints && elapsed<pilot.duration){
-        const times=pilot.checkpoints;
-        const next=times.findIndex(time=>time>elapsed);
-        progress=25*(next-1+(elapsed-times[next-1])/(times[next]-times[next-1]));
+    pilots[0].goal=100*challenge.typed/challenge.total;
+    for(const [index,pilot] of pilots.entries()){
+      if(!pilot.carrier) continue;
+      const ghost=index>0 && !challenge.live;
+      if(ghost && pilot.duration>0){
+        pilot.goal=Math.min(100,100*elapsed/pilot.duration);
+        if(pilot.checkpoints && elapsed<pilot.duration){
+          const times=pilot.checkpoints;
+          const next=times.findIndex(time=>time>elapsed);
+          pilot.goal=25*(next-1+(elapsed-times[next-1])/(times[next]-times[next-1]));
+        }
       }
-      positionShip(pilot,progress);
+      if(immediate || ghost || Math.abs(pilot.goal-pilot.displayed)<.015) pilot.displayed=pilot.goal;
+      else pilot.displayed+=(pilot.goal-pilot.displayed)*-Math.expm1(-delta/72);
+      positionShip(pilot,pilot.displayed);
+
+      const advanced=Math.max(0,(pilot.goal-pilot.lastGoal)*challenge.total/100);
+      if(advanced){
+        const since=ghost?delta:Math.max(90,now-(pilot.lastAdvance||started));
+        const rate=advanced*1000/since;
+        pilot.speed+= (Math.min(15,rate)-pilot.speed)*(ghost?-Math.expm1(-delta/180):.62);
+        pilot.lastAdvance=now;
+      }
+      const idle=Math.max(0,now-(pilot.lastAdvance||started)-320);
+      const thrust=pilot.goal>=100?0:Math.min(1,pilot.speed/9)*Math.exp(-idle/210);
+      pilot.lastGoal=pilot.goal;
+      const power=Math.round(thrust*40);
+      if(pilot.power!==power){
+        pilot.power=power;
+        pilot.carrier.style.setProperty("--engine-power",String(power/40));
+        pilot.carrier.style.setProperty("--engine-color","hsl("+Math.round(31+185*power/40)+" 72% 70%)");
+      }
+    }
+  }
+
+  function updateLiveRace(competitors){
+    if(!challenge?.live || !dialog.open) return;
+    for(const pilot of pilots.slice(1)){
+      const remote=competitors.find(entry=>entry.id===pilot.id);
+      if(remote) pilot.goal=Math.min(100,100*remote.progress/challenge.total);
     }
   }
 
@@ -353,6 +378,7 @@ export function initFreePractice({onOpen,onClose}){
       if(correct || !challenge.strict) editor.cursor++;
     }
     challenge.typed=editor.cursor;
+    challenge.onProgress?.(editor.cursor);
     const splits=challenge.splits;
     while(splits.length<3 && editor.cursor*4>=editor.cells.length*(splits.length+1)){
       splits.push(Math.max(0,Math.round(performance.now()-started)));
@@ -533,10 +559,10 @@ export function initFreePractice({onOpen,onClose}){
     onOpen();
     returnFocus=trigger.isConnected?trigger:leagueButton;
     keyboardSlot.append(keyboard);
-    challenge={passage:attempt.passage,total:Array.from(attempt.passage).length,typed:0,splits:[],strict:details.strictRace===true,onFinish};
+    challenge={passage:attempt.passage,total:Array.from(attempt.passage).length,typed:0,splits:[],strict:details.strictRace===true,live:details.live===true,onProgress:details.onProgress,onFinish};
     editor=null;
-    displayedProgress=previousRaceFrame=0;
-    setupRace(attempt.ghosts??[],details.playerName);
+    previousRaceFrame=0;
+    setupRace(attempt.ghosts??[],details.playerName,challenge.live);
     dashboard.hidden=true;
     raceTrack.hidden=false;
     raceRecord.textContent=details.recordLabel??"";
@@ -570,5 +596,5 @@ export function initFreePractice({onOpen,onClose}){
     input.focus({preventScroll:true});
   }
 
-  return {dialog,startChallenge,closePractice};
+  return {dialog,startChallenge,closePractice,updateLiveRace};
 }
