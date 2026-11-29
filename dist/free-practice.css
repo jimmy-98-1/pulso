@@ -288,10 +288,64 @@ body:has(#freePractice[open]) { overflow:hidden; }
 .league-pane-heading { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px; }
 .league-pane-heading h2 { margin:0; }
 .league-podium-pane {
-  background:radial-gradient(ellipse at 50% 30%,#2b2949,transparent 67%),var(--panel);
+  position:relative;
+  isolation:isolate;
+  width:min(100%,790px);
+  justify-self:center;
+  padding:clamp(12px,2vw,19px);
+  background:
+    radial-gradient(circle at 44px 26px,#badff17a 0 .7px,transparent 1.3px) 0 0/149px 113px,
+    radial-gradient(circle at 21px 63px,#8fc9e83f 0 .6px,transparent 1.3px) 46px 18px/105px 88px,
+    radial-gradient(ellipse at 52% 91%,#284a68 0%,#192f4a 24%,#111a30 64%,#101425 100%);
+}
+.league-podium-pane::before {
+  position:absolute;
+  z-index:-1;
+  inset:0;
+  background:
+    radial-gradient(ellipse 72% 81% at 50% 145%,#10192a 89%,#375e7d 97%,#82c3e4 98.8%,#82c3e451 100%,transparent 102%);
+  content:"";
+}
+#leagueRanksTitle {
+  display:flex;
+  align-items:center;
+  gap:9px;
+  color:var(--text);
+  font-size:clamp(23px,3.6vw,33px);
+  font-weight:850;
+  letter-spacing:-.045em;
+  line-height:1.1;
+}
+#leagueRanksTitle::before {
+  width:.54em;
+  height:.54em;
+  background:var(--gold);
+  clip-path:polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%);
+  content:"";
 }
 #leagueEmpty { margin-top:14px; }
+#leagueResult { background:radial-gradient(ellipse at 95% 0,#edc88718,transparent 60%),var(--panel); }
 #leagueResult strong { color:var(--gold); font-size:22px; }
+#leagueResult .primary { margin-top:10px; }
+.race-comparisons {
+  display:grid;
+  gap:4px;
+  margin:10px 0 0;
+  padding-inline-start:20px;
+  color:var(--text);
+}
+.race-comparisons li::marker { color:var(--gold); }
+#freeDrill:not([hidden]) {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  flex-wrap:wrap;
+  gap:10px 18px;
+  margin-top:18px;
+  padding:clamp(15px,2vw,23px);
+  border-inline-start:3px solid var(--accent);
+}
+#freeDrill h2 { margin-bottom:3px; font-size:clamp(19px,2.2vw,24px); }
 #leagueChallenges article { padding:14px; border:1px solid var(--line); border-radius:10px; background:#151d30; }
 #leagueChallenges h3 { margin:0 0 5px; font-size:16px; }
 #leagueChallenges article button { margin-top:10px; }
@@ -302,19 +356,14 @@ body:has(#freePractice[open]) { overflow:hidden; }
   gap:clamp(5px,2vw,23px);
 }
 #leaguePodium {
-  width:min(850px,100%);
+  width:100%;
   margin:5px auto 0;
-  padding:14px 0;
+  padding:7px 0 4px;
   list-style:none;
-  border-radius:12px;
-  background:
-    radial-gradient(ellipse at 50% 90%,#13182ba8,transparent 68%),
-    radial-gradient(circle at 31px 17px,#8fc9e83d 0 1px,transparent 1.5px) 0 0/163px 78px,
-    radial-gradient(circle at 67px 45px,#e5dfff2b 0 1px,transparent 1.5px) 0 0/117px 61px;
 }
 #leaguePodium li {
   --step-tint:#bac9e3;
-  --step-height:101px;
+  --step-height:78px;
   grid-row:1;
   min-width:0;
   display:grid;
@@ -323,12 +372,12 @@ body:has(#freePractice[open]) { overflow:hidden; }
 }
 #leaguePodium li[data-step="1"] {
   grid-column:2;
-  --step-height:131px;
+  --step-height:100px;
 }
 #leaguePodium li[data-step="2"] { grid-column:1; }
 #leaguePodium li[data-step="3"] {
   grid-column:3;
-  --step-height:83px;
+  --step-height:69px;
 }
 #leaguePodium li[data-place="1"] { --step-tint:var(--gold); }
 #leaguePodium li[data-place="3"] { --step-tint:#cd9e87; }
@@ -340,7 +389,7 @@ body:has(#freePractice[open]) { overflow:hidden; }
   justify-items:center;
   gap:2px;
   min-width:0;
-  padding:9px 3px 7px;
+  padding:5px 3px;
   background:linear-gradient(155deg,var(--panel2),var(--panel) 58%,#151c30);
   border:1px solid var(--line);
   border-top:2px solid var(--step-tint);
@@ -360,7 +409,7 @@ body:has(#freePractice[open]) { overflow:hidden; }
   content:"";
 }
 #leaguePodium strong { overflow-wrap:anywhere; }
-.league-medal { color:var(--step-tint); font:800 clamp(22px,3.4vw,34px)/1.07 var(--mono); }
+.league-medal { color:var(--step-tint); font:800 clamp(21px,3.4vw,29px)/1 var(--sans); }
 #leagueTable { margin-top:12px; width:100%; border-collapse:collapse; text-align:left; font-size:14px; }
 #leagueTable th,#leagueTable td { padding:8px 6px; border-bottom:1px solid var(--line); overflow-wrap:anywhere; }
 #leagueTable :is(th,td):last-child { text-align:right; white-space:nowrap; }
@@ -501,8 +550,8 @@ dialog:has(#raceTrack:not([hidden])) .free-chart-plot { height:42px; }
 #leagueChallenges .league-challenge p { font-size:14px; }
 .podium-ship,.race-ship { background-image:var(--ship-image,url("race-ship.png")); }
 .podium-ship {
-  width:min(230px,100%);
-  height:clamp(51px,13vw,132px);
+  width:min(185px,100%);
+  height:clamp(44px,10vw,90px);
   background-position:center;
   background-size:contain;
   background-repeat:no-repeat;
@@ -530,7 +579,7 @@ dialog:has(#raceTrack:not([hidden])) .free-chart-plot { height:42px; }
   width:100%;
   min-width:0;
   position:relative;
-  padding:0 2px 14px;
+  padding:0 2px 10px;
 }
 .podium-flight .podium-ship { align-self:center; flex:none; }
 .podium-bubble {

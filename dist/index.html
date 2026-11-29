@@ -10,8 +10,8 @@
   <link rel="stylesheet" href="style.css?v=ice-hangar">
   <link rel="stylesheet" href="keyboard.css?v=ice-hangar">
   <link rel="stylesheet" href="flight-deck.css?v=ice-hangar">
-  <link rel="stylesheet" href="free-practice.css?v=ice-hangar">
-  <script type="module" src="game.js?v=modos-de-vuelo"></script>
+  <link rel="stylesheet" href="free-practice.css?v=revanchas">
+  <script type="module" src="game.js?v=revanchas"></script>
 </head>
 <body>
   <header class="top">
@@ -167,6 +167,10 @@
           </div>
         </article>
       </div>
+      <section id="freeDrill" class="panel" aria-labelledby="freeDrillTitle" hidden>
+        <div><h2 id="freeDrillTitle">Refuerza tus teclas</h2><p id="freeDrillSummary" role="status"></p></div>
+        <button id="startFreeDrill" class="primary" type="button">Entrenar 30 s</button>
+      </section>
     </section>
 
     <section id="league" class="mode-section" hidden aria-labelledby="leagueTitle">
@@ -231,7 +235,7 @@
 
       <div class="free-dashboard" id="freeDashboard">
         <dl class="free-stats">
-          <div><dt>Tiempo</dt><dd id="freeTime">00:00</dd></div>
+          <div><dt id="freeTimeLabel">Tiempo</dt><dd id="freeTime">00:00</dd></div>
           <div><dt>RPM</dt><dd id="freeRate">0</dd><span>Pulsaciones correctas/min</span></div>
           <div><dt>Palabras</dt><dd id="freeCompleted">0</dd></div>
         </dl>
