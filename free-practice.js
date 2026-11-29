@@ -380,7 +380,7 @@ export function initFreePractice({onOpen,onClose}){
     raceTrack.hidden=true;
     dashboard.hidden=false;
     input.disabled=false;
-    title.textContent="Práctica libre";
+    title.textContent="Vuelo libre";
     resetStats();
     resetTrack();
     clearInterval(timer);
