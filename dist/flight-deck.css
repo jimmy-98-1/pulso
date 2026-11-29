@@ -6,8 +6,9 @@
   --muted: #abb6d0;
   --dim: #abb6d0;
   --text: #f2f4fc;
-  --lime: #b7a8f5;
-  --purple: #b7a8f5;
+  --lime: var(--accent);
+  --purple: var(--accent);
+  --accent: #8fc9e8;
   --rose: #e9aeb8;
   --gold: #edc887;
 }
@@ -15,10 +16,10 @@ body { min-height:100vh; background: radial-gradient(ellipse at 30% 0,#222745,tr
 .top { background: var(--bg); border-color: var(--line); }
 nav button[aria-current], .profile-label, .secondary { background: var(--panel2); border-color: var(--line); }
 .secondary:hover:not(:disabled) { background: #303854; }
-.primary:hover { background: #c8baf8; }
+.primary:hover { background: #aadbF0; }
 .page-title h1 span { color: var(--lime); }
-nav button[aria-current] { border-color:#7669a3; }
-.logo { background:linear-gradient(145deg,#d0c4f7,#ad9ceb); }
+nav button[aria-current] { border-color:#8fc9e8; }
+.logo { background:linear-gradient(145deg,#a7d6eb,#78badb); }
 #fly .page-title { align-items: center; padding-block: 16px; }
 #fly .page-title h1 { font-size:clamp(1.8rem,4.2vw,3.15rem); }
 .practice, .keyboard, .flight { border-color: var(--line); }
@@ -35,8 +36,8 @@ nav button[aria-current] { border-color:#7669a3; }
 .scene { height: clamp(158px,15.3vw,208px); }
 .scene-label, #combo { font-size:10px; background:#101526dd; border-color:var(--line); }
 .track { background:#abb6d066; }
-.track span { box-shadow:0 0 8px #b7a8f539; }
-.track i { box-shadow:0 0 5px #b7a8f548; }
+.track span { box-shadow:0 0 8px #8fc9e839; }
+.track i { box-shadow:0 0 5px #8fc9e848; }
 .flight-rules { margin-top:7px; }
 #ghostCopy:empty { display:none; }
 .life { color:var(--rose); text-shadow:none; }
@@ -49,7 +50,7 @@ nav button[aria-current] { border-color:#7669a3; }
 .telemetry p { margin-top:6px; }
 #lessonSteps li { border-color: var(--line); color:var(--text); }
 #lessonSteps span { background:var(--panel2); }
-#lessonSteps [aria-current] { background:#302747; border-color:#7464a7; }
+#lessonSteps [aria-current] { background:#302747; border-color:#567594; }
 #lessonSteps .complete span { background:#3b3459; }
 dialog { background:var(--panel); border-color:var(--line); }
 dialog::backdrop { background:#080c17ba; }
@@ -283,7 +284,7 @@ dialog::backdrop { background:#080c17ba; }
   color:var(--text);
   text-align:left;
 }
-.stage-button:hover, .stage-button[aria-pressed=true] { background:#302747; border-color:#7464a7; }
+.stage-button:hover, .stage-button[aria-pressed=true] { background:#302747; border-color:#567594; }
 .stage-button strong { font-size:13px; }
 .stage-button span { color:var(--muted); font:600 11px var(--mono); }
 .waypoint {
@@ -299,7 +300,7 @@ dialog::backdrop { background:#080c17ba; }
   color:var(--muted);
   text-align:center;
 }
-.waypoint[aria-pressed=true], .waypoint:hover { background:#302747; border-color:#7464a7; color:var(--text); }
+.waypoint[aria-pressed=true], .waypoint:hover { background:#302747; border-color:#567594; color:var(--text); }
 .waypoint-number {
   display:grid;
   place-items:center;

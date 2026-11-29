@@ -33,7 +33,7 @@ dialog{width:min(460px,calc(100% - 28px));border:1px solid #565076;border-radius
 #lessonSteps{padding:0;margin:12px 20px 0;list-style:none;display:flex;flex-wrap:wrap;gap:6px}
 #lessonSteps li{border:1px solid #37374f;border-radius:6px;color:#c4c7db;padding:4px 8px 4px 5px;display:flex;align-items:center;gap:5px;font-size:12px;font-weight:650}
 #lessonSteps span{font:700 11px var(--mono);border-radius:4px;min-width:17px;height:17px;display:grid;place-items:center;background:#242840}
-#lessonSteps [aria-current]{background:#30294a;border-color:#806dbc;color:#f2eaff}
+#lessonSteps [aria-current]{background:#243750;border-color:#806dbc;color:#f2eaff}
 #lessonSteps [aria-current] span{background:var(--purple);color:#201534}
 #lessonSteps .complete span{background:#333e27;color:var(--lime)}
 .typing{padding:14px 20px 16px;margin-top:3px}
@@ -139,7 +139,7 @@ nav button[aria-current],.profile-label,.secondary{background:#354158;border-col
 .life.spent{color:#6b748a;text-shadow:none}
 #lives.critical .life:not(.spent){color:#ffc6c9}
 
-@keyframes next-letter{0%,100%{box-shadow:0 0 0 0 #b7a8f575}50%{box-shadow:0 0 0 3px #b7a8f546,0 0 14px #b7a8f531}}
+@keyframes next-letter{0%,100%{box-shadow:0 0 0 0 #8fc9e875}50%{box-shadow:0 0 0 3px #8fc9e846,0 0 14px #8fc9e831}}
 @media(prefers-reduced-motion:no-preference){
   [data-flight-state=idle] #prompt .current,
   [data-flight-state=active] #prompt .current:not(.bad){animation:next-letter 1.15s ease-in-out infinite}

@@ -1,7 +1,7 @@
 import {burst, drawOrbit} from "./orbit.js";
 import {flashKey, guideKey} from "./keyboard.js";
 import {initFreePractice} from "./free-practice.js?v=finish-line";
-import {initLeague} from "./league.js?v=arcade-night";
+import {initLeague} from "./league.js?v=ice-hangar";
 import {chooseCoachMessage} from "./coach.js";
 
 import {missions, tiers} from "./campaign.js";
@@ -40,7 +40,7 @@ const welcome = $("welcome");
 const reduced = matchMedia("(prefers-reduced-motion: reduce)");
 const views = ["fly","map","lab","freeHub","league"];
 const counts = {};
-let view = "fly";
+let view = "freeHub";
 let mission = missions[0];
 let selectedTier=0;
 let selectedWaypoint;
@@ -103,6 +103,7 @@ function show(target){
   }
   if(target==="map") paintMissions();
   if(target==="league") void league.load();
+  else league.leave();
   if(target==="lab"){
     $("pilotName").value=saved.pilotName;
     $("pilotStatus").textContent="";
