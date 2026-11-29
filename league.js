@@ -1,3 +1,4 @@
+import {initLiveRace} from "./live-race.js?v=carrera-en-directo";
 import {projectUrl,publishableKey} from "./league-config.js";
 import {shipStyle} from "./ship-style.js?v=slate-paula";
 
@@ -40,6 +41,20 @@ export function initLeague(freePractice){
   let standingsSnapshot;
   const format=new Intl.NumberFormat("es-ES",{maximumFractionDigits:2});
   const number=value=>format.format(Number(value));
+
+  let liveMode=false;
+  const live=initLiveRace({rpc,practice:freePractice,launch,launchCount});
+
+  async function openBoard(){
+    if(!liveMode){await renderBoard();return;}
+    const info=await rpc("pulso_league");
+    if(!liveMode || page.hidden) return;
+    playerName=info.player;
+    byId("leaguePlayer").textContent=playerName;
+    live.show(info.challenges);
+    form.hidden=true;
+    board.hidden=false;
+  }
 
   async function rpc(name,args){
     const {data,error}=await client.rpc(name,args);
@@ -431,7 +446,7 @@ export function initLeague(freePractice){
   }
 
   async function refreshBoard(){
-    if(page.hidden || document.hidden || board.hidden || loading || refreshing || signingOut ||
+    if(liveMode || page.hidden || document.hidden || board.hidden || loading || refreshing || signingOut ||
        starting || saving || messageSubmit.disabled || freePractice.dialog.open) return;
     refreshing=true;
     try{await renderBoard();}
@@ -452,7 +467,7 @@ export function initLeague(freePractice){
       }
       const {data,error}=await client.auth.getSession();
       if(error) throw error;
-      if(data.session) await renderBoard();
+      if(data.session) await openBoard();
       else{board.hidden=true;form.hidden=false;}
       status.textContent=pending?"Tienes un intento pendiente de envío.":"";
       retry.hidden=!pending || saving;
@@ -480,7 +495,7 @@ export function initLeague(freePractice){
       const {error}=await client.auth.signInWithPassword({email,password});
       if(error) throw error;
       form.reset();
-      await renderBoard();
+      await openBoard();
       status.textContent="";
     }catch(error){
       status.textContent=error.code==="42501"?error.message:"No se pudo entrar. Comprueba el alias y la contraseña.";
@@ -489,6 +504,7 @@ export function initLeague(freePractice){
 
   byId("leaveLeague").addEventListener("click",async()=>{
     if(messageSubmit.disabled || signingOut) return;
+    if(liveMode) live.hide();
     signingOut=true;
     ++boardVersion;
     const {error}=await client.auth.signOut({scope:"local"});
@@ -529,18 +545,32 @@ export function initLeague(freePractice){
     finally{messageSubmit.disabled=false;}
   });
 
-  byId("cancelLaunch").addEventListener("click",()=>launch.close());
+  byId("cancelLaunch").addEventListener("click",()=>{
+    if(!live.cancelLaunch()) launch.close();
+  });
+  launch.addEventListener("cancel",event=>{
+    if(live.cancelLaunch()) event.preventDefault();
+  });
   retry.addEventListener("click",saveResult);
   document.addEventListener("visibilitychange",refreshBoard);
   window.addEventListener("focus",refreshBoard);
   window.addEventListener("online",refreshBoard);
   return {
-    load(){
+    load(isLive){
+      if(liveMode!==isLive){
+        live.hide();
+        board.hidden=true;
+      }
+      liveMode=isLive;
+      page.dataset.mode=isLive?"live":"tournament";
+      byId("leagueTitle").closest("header").hidden=isLive;
+      page.setAttribute("aria-labelledby",isLive?"liveTitle":"leagueTitle");
       refreshTimer??=window.setInterval(refreshBoard,refreshIntervalMs);
       loading??=loadBoard().finally(()=>{loading=undefined;});
       return loading;
     },
     leave(){
+      live.hide();
       window.clearInterval(refreshTimer);
       refreshTimer=undefined;
     }

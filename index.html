@@ -10,8 +10,8 @@
   <link rel="stylesheet" href="style.css?v=ice-hangar">
   <link rel="stylesheet" href="keyboard.css?v=ice-hangar">
   <link rel="stylesheet" href="flight-deck.css?v=ice-hangar">
-  <link rel="stylesheet" href="free-practice.css?v=vuelo-fluido">
-  <script type="module" src="game.js?v=vuelo-fluido"></script>
+  <link rel="stylesheet" href="free-practice.css?v=carrera-en-directo">
+  <script type="module" src="game.js?v=carrera-en-directo"></script>
 </head>
 <body>
   <header class="top">
@@ -166,6 +166,16 @@
             <button class="secondary" id="openLeague" data-go="league" type="button">Entrar al torneo</button>
           </div>
         </article>
+        <article class="panel mode-card mode-card-live">
+          <div class="mode-card-body">
+            <span class="mode-icon" aria-hidden="true">◈</span>
+            <div class="mode-card-copy">
+              <h2>Carrera en directo</h2>
+              <p>Comparte una sala privada y corre con hasta dos pilotos al mismo tiempo.</p>
+            </div>
+            <button class="primary" data-go="live" type="button">Entrar en directo</button>
+          </div>
+        </article>
       </div>
       <section id="freeDrill" class="panel" aria-labelledby="freeDrillTitle" hidden>
         <div><h2 id="freeDrillTitle">Refuerza tus teclas</h2><p id="freeDrillSummary" role="status"></p></div>
@@ -175,22 +185,26 @@
 
     <section id="league" class="mode-section" hidden aria-labelledby="leagueTitle">
       <button class="secondary" id="closeLeague" data-go="freeHub" type="button">← Modos de vuelo</button>
-      <header class="league-hero">
+      <header class="league-hero tournament-only">
         <h1 id="leagueTitle"><span aria-hidden="true">✦</span> Torneo de Pilotos</h1>
         <p>Elige un reto y sube en la clasificación con tu mejor marca.</p>
       </header>
+      <header class="league-hero live-only">
+        <h1 id="liveTitle"><span aria-hidden="true">◈</span> Carrera en directo</h1>
+        <p>Un mismo texto, una cuenta atrás y hasta tres pilotos en pista.</p>
+      </header>
       <p id="leagueStatus" role="status"></p>
       <form id="leagueLogin" class="panel league-pane" hidden>
-        <h2>Acceso al torneo</h2>
+        <h2>Acceso de pilotos</h2>
         <label>Alias<input type="text" name="alias" maxlength="24" placeholder="jimmy" autocomplete="username" autocapitalize="none" spellcheck="false" aria-describedby="leagueAliasHelp" required></label>
         <p id="leagueAliasHelp">Usa el alias que te ha dado quien organiza el torneo.</p>
         <label>Contraseña<input type="password" name="password" autocomplete="current-password" required></label>
         <button class="primary" type="submit">Entrar</button>
       </form>
-      <section id="leagueBoard" hidden aria-label="Retos y clasificación">
+      <section id="leagueBoard" hidden aria-label="Zona de pilotos">
         <div class="league-heading"><strong id="leaguePlayer"></strong><button class="secondary" id="leaveLeague" type="button">Cerrar sesión</button></div>
-        <button class="primary" id="retryLeague" type="button" hidden>Reintentar envío</button>
-        <section class="panel league-pane league-podium-pane" aria-labelledby="leagueRanksTitle">
+        <button class="primary tournament-only" id="retryLeague" type="button" hidden>Reintentar envío</button>
+        <section class="panel league-pane league-podium-pane tournament-only" aria-labelledby="leagueRanksTitle">
           <div class="league-pane-heading">
             <h2 id="leagueRanksTitle">Podio</h2>
             <button class="secondary" id="leagueToggleRanks" type="button" aria-expanded="false" aria-controls="leagueTable" hidden>Ver clasificación</button>
@@ -208,9 +222,37 @@
             <tbody id="leagueRanks"></tbody>
           </table>
         </section>
-        <section class="panel league-pane" aria-labelledby="leagueChallengesTitle">
+        <section class="panel league-pane tournament-only" aria-labelledby="leagueChallengesTitle">
           <h2 id="leagueChallengesTitle">Elige un reto</h2>
           <div id="leagueChallenges"></div>
+        </section>
+        <section class="panel league-pane live-only" aria-label="Sala privada">
+          <div class="live-setup" id="liveSetup">
+            <form id="liveCreate">
+              <h2>Crear sala</h2>
+              <label for="liveChallenge">Texto de la carrera</label>
+              <select id="liveChallenge" required></select>
+              <button class="primary" type="submit">Crear sala privada</button>
+            </form>
+            <form id="liveJoin">
+              <h2>Unirse a una sala</h2>
+              <label for="liveInvite">Código de invitación</label>
+              <input id="liveInvite" type="text" spellcheck="false" autocomplete="off" maxlength="36" required>
+              <button class="secondary" type="submit">Unirme</button>
+            </form>
+          </div>
+          <div class="live-lobby" id="liveLobby" hidden>
+            <h2 id="liveTrack"></h2>
+            <label for="liveCode">Comparte el código con tus pilotos</label>
+            <div class="live-actions"><input id="liveCode" readonly><button id="liveCopy" class="secondary" type="button">Copiar</button></div>
+            <ol id="livePilots"></ol>
+            <div class="live-actions">
+              <button id="liveReady" class="secondary" type="button" aria-pressed="false">Estoy listo</button>
+              <button id="liveStart" class="primary" type="button">Iniciar carrera</button>
+              <button id="liveLeave" class="secondary" type="button">Salir de la sala</button>
+            </div>
+          </div>
+          <p id="liveStatus" role="status"></p>
         </section>
       </section>
     </section>
