@@ -10,6 +10,7 @@ const vocabulary=[...new Set(words)];
 const upcomingSlots=14;
 const graphSeconds=45;
 const rhythmWindowMs=15000;
+const drillDurationMs=30_000;
 
 export function initFreePractice({onOpen,onClose}){
   const dialog=document.querySelector("#freePractice");
@@ -26,6 +27,10 @@ export function initFreePractice({onOpen,onClose}){
   const afterKeyboard=keyboard.nextSibling;
   const keyboardSlot=document.querySelector("#freeKeyboard");
   const timeLabel=document.querySelector("#freeTime");
+  const timeCaption=document.querySelector("#freeTimeLabel");
+  const drillPanel=document.querySelector("#freeDrill");
+  const drillSummary=document.querySelector("#freeDrillSummary");
+  const drillButton=document.querySelector("#startFreeDrill");
   const rateLabel=document.querySelector("#freeRate");
   const countLabel=document.querySelector("#freeCompleted");
   const chartLine=document.querySelector("#freeChartLine");
@@ -48,6 +53,10 @@ export function initFreePractice({onOpen,onClose}){
   let challenge=null;
   let keystrokes="";
   let bag=[];
+  let misses=new Map();
+  let drillPools=[];
+  let nextPool=0;
+  let drillActive=false;
   let lastDrawn;
   let activeWord;
   let offset=0;
@@ -66,6 +75,12 @@ export function initFreePractice({onOpen,onClose}){
   let lastSample=0;
 
   function drawWord(){
+    if(drillActive){
+      const pool=drillPools[nextPool++%drillPools.length];
+      const candidates=pool.length>1?pool.filter(word=>word!==lastDrawn):pool;
+      lastDrawn=candidates[Math.floor(Math.random()*candidates.length)];
+      return lastDrawn;
+    }
     if(!bag.length){
       bag=vocabulary.filter(candidate=>candidate!==lastDrawn);
       for(let index=bag.length-1;index>0;index--){
@@ -237,7 +252,13 @@ export function initFreePractice({onOpen,onClose}){
   function refreshStats(now=performance.now()){
     const elapsed=started===null?0:Math.max(0,now-started);
     paintRace(elapsed);
-    const seconds=Math.floor(elapsed/1000);
+    if(drillActive && elapsed>=drillDurationMs){
+      drillSummary.textContent="¡Entrenamiento completado! "+completed+(completed===1?" palabra completa.":" palabras completas.");
+      closePractice();
+      return;
+    }
+    const seconds=drillActive?Math.ceil((drillDurationMs-elapsed)/1000):Math.floor(elapsed/1000);
+    const elapsedSeconds=Math.floor(elapsed/1000);
     const hours=Math.floor(seconds/3600);
     const clock=[Math.floor(seconds/60)%60,seconds%60].map(value=>String(value).padStart(2,"0")).join(":");
     timeLabel.textContent=hours?hours+":"+clock:clock;
@@ -247,10 +268,10 @@ export function initFreePractice({onOpen,onClose}){
     const rate=Math.round(hits.length*60000/windowMs);
     rateLabel.textContent=rate;
 
-    if(seconds>lastSample){
-      samples=samples.filter(sample=>seconds-sample.second<=graphSeconds);
-      samples.push({second:seconds,rate});
-      lastSample=seconds;
+    if(elapsedSeconds>lastSample){
+      samples=samples.filter(sample=>elapsedSeconds-sample.second<=graphSeconds);
+      samples.push({second:elapsedSeconds,rate});
+      lastSample=elapsedSeconds;
       paintChart();
     }
   }
@@ -330,6 +351,10 @@ export function initFreePractice({onOpen,onClose}){
       const atSpace=position===letters.length;
       if(!challenge && (atSpace?character!==" ":/\s/u.test(character))) continue;
       const now=performance.now();
+      if(drillActive && started!==null && now-started>=drillDurationMs){
+        refreshStats(now);
+        return;
+      }
       started??=now;
       const current=atSpace?activeWord.querySelector(".free-space"):letters[position];
       const expected=atSpace?" ":current.textContent;
@@ -339,6 +364,7 @@ export function initFreePractice({onOpen,onClose}){
       clearTimeout(errorTimer);
       current.classList.toggle("bad",!correct);
       if(!correct){
+        if(!challenge && !drillActive && !atSpace) misses.set(expected,(misses.get(expected)??0)+1);
         errorTimer=setTimeout(()=>current.classList.remove("bad"),220);
         continue;
       }
@@ -372,7 +398,12 @@ export function initFreePractice({onOpen,onClose}){
     refreshStats();
   }
 
-  function resetFree(){
+  function resetFree(drill){
+    drillActive=drill;
+    lastDrawn=undefined;
+    nextPool=0;
+    bag=[];
+    misses=new Map();
     challenge=null;
     editor=null;
     typingHint.innerHTML="<kbd>Espacio</kbd> para pasar a la siguiente";
@@ -380,21 +411,25 @@ export function initFreePractice({onOpen,onClose}){
     raceTrack.hidden=true;
     dashboard.hidden=false;
     input.disabled=false;
-    title.textContent="Vuelo libre";
+    title.textContent=drill?"Entrenamiento de teclas":"Vuelo libre";
+    timeCaption.textContent=drill?"Tiempo restante":"Tiempo";
     resetStats();
     resetTrack();
     clearInterval(timer);
     timer=setInterval(refreshStats,250);
   }
 
-  openButton.addEventListener("click",()=>{
+  function openFree(drill){
     onOpen();
-    returnFocus=openButton;
+    returnFocus=drill?drillButton:openButton;
     keyboardSlot.append(keyboard);
-    resetFree();
+    resetFree(drill);
     dialog.showModal();
     input.focus({preventScroll:true});
-  });
+  }
+
+  openButton.addEventListener("click",()=>openFree(false));
+  drillButton.addEventListener("click",()=>openFree(true));
 
   function closePractice(){
     clearInterval(timer);
@@ -406,7 +441,20 @@ export function initFreePractice({onOpen,onClose}){
     keyboardHome.insertBefore(keyboard,afterKeyboard);
     dialog.close();
     onClose();
-    returnFocus.focus({preventScroll:true});
+    if(!challenge && !drillActive){
+      const drillKeys=[...misses].sort((a,b)=>b[1]-a[1]).slice(0,2).map(([key])=>key);
+      drillPools=drillKeys.map(key=>vocabulary.filter(word=>word.includes(key)));
+      drillPanel.hidden=!drillKeys.length;
+      if(drillKeys.length){
+        const keys=new Intl.ListFormat("es").format(drillKeys.map(key=>key.toUpperCase()));
+        drillSummary.textContent=drillKeys.length===1
+          ?"La tecla "+keys+" fue la que más te costó en este vuelo."
+          :"Las teclas "+keys+" fueron las que más te costaron en este vuelo.";
+        returnFocus=drillButton;
+      }
+    }
+    drillActive=false;
+    returnFocus.focus({preventScroll:returnFocus!==drillButton});
   }
 
   exitButton.addEventListener("click",closePractice);
@@ -433,6 +481,8 @@ export function initFreePractice({onOpen,onClose}){
     if(event.repeat) event.preventDefault();
   });
   function startChallenge(attempt,details,trigger,onFinish){
+    drillActive=false;
+    timeCaption.textContent="Tiempo";
     onOpen();
     returnFocus=trigger.isConnected?trigger:leagueButton;
     keyboardSlot.append(keyboard);
