@@ -1,4 +1,4 @@
-import {initLiveRace} from "./live-race.js?v=carrera-en-directo";
+import {initLiveRace} from "./live-race.js?v=salas-privadas";
 import {projectUrl,publishableKey} from "./league-config.js";
 import {shipStyle} from "./ship-style.js?v=slate-paula";
 

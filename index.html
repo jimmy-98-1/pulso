@@ -10,8 +10,8 @@
   <link rel="stylesheet" href="style.css?v=ice-hangar">
   <link rel="stylesheet" href="keyboard.css?v=ice-hangar">
   <link rel="stylesheet" href="flight-deck.css?v=ice-hangar">
-  <link rel="stylesheet" href="free-practice.css?v=carrera-en-directo">
-  <script type="module" src="game.js?v=carrera-en-directo"></script>
+  <link rel="stylesheet" href="free-practice.css?v=salas-privadas">
+  <script type="module" src="game.js?v=salas-privadas"></script>
 </head>
 <body>
   <header class="top">
@@ -232,23 +232,31 @@
               <h2>Crear sala</h2>
               <label for="liveChallenge">Texto de la carrera</label>
               <select id="liveChallenge" required></select>
+              <label for="livePassword">Contraseña de la sala</label>
+              <input id="livePassword" type="password" minlength="4" maxlength="64" required autocomplete="off" placeholder="Por ejemplo, 1234">
               <button class="primary" type="submit">Crear sala privada</button>
             </form>
-            <form id="liveJoin">
-              <h2>Unirse a una sala</h2>
-              <label for="liveInvite">Código de invitación</label>
-              <input id="liveInvite" type="text" spellcheck="false" autocomplete="off" maxlength="36" required>
-              <button class="secondary" type="submit">Unirme</button>
-            </form>
+            <section class="live-directory" aria-labelledby="liveRoomsTitle">
+              <h2 id="liveRoomsTitle">Salas abiertas</h2>
+              <p id="liveRoomsEmpty">Buscando salas…</p>
+              <ul id="liveRooms"></ul>
+              <form id="liveJoin" hidden>
+                <strong id="liveJoinTitle"></strong>
+                <label for="liveInvite">Contraseña de la sala</label>
+                <input id="liveInvite" type="password" minlength="4" maxlength="64" autocomplete="off" required>
+                <div class="live-actions">
+                  <button class="primary" type="submit">Entrar a la sala</button>
+                  <button class="secondary" type="button" id="liveCancelJoin">Cancelar</button>
+                </div>
+              </form>
+            </section>
           </div>
           <div class="live-lobby" id="liveLobby" hidden>
             <h2 id="liveTrack"></h2>
-            <label for="liveCode">Comparte el código con tus pilotos</label>
-            <div class="live-actions"><input id="liveCode" readonly><button id="liveCopy" class="secondary" type="button">Copiar</button></div>
+            <p>La cuenta atrás de 5 segundos empieza cuando haya al menos dos pilotos y todos estén listos.</p>
             <ol id="livePilots"></ol>
             <div class="live-actions">
-              <button id="liveReady" class="secondary" type="button" aria-pressed="false">Estoy listo</button>
-              <button id="liveStart" class="primary" type="button">Iniciar carrera</button>
+              <button id="liveReady" class="secondary" type="button" aria-pressed="false">¡Estoy listo!</button>
               <button id="liveLeave" class="secondary" type="button">Salir de la sala</button>
             </div>
           </div>
