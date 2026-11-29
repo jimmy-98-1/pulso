@@ -763,3 +763,23 @@ dialog:has(#raceTrack:not([hidden])) .free-chart-plot { height:42px; }
   .race-trail { display:none; }
   .race-position .race-ship { opacity:1; filter:drop-shadow(0 3px 4px #050c18b0); }
 }
+
+.live-setup { grid-template-columns:minmax(0,1fr); }
+.live-setup #liveCreate { padding-bottom:16px; border-bottom:1px solid var(--line); }
+#liveCreate :is(input,select) { width:min(100%,440px); }
+.live-directory { display:grid; gap:8px; }
+#liveRooms { margin:0; padding:0; list-style:none; display:grid; gap:8px; }
+#liveRooms li {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:10px;
+  padding:10px 12px;
+  border:1px solid var(--line);
+  border-radius:8px;
+  background:#10172980;
+}
+#liveRooms li strong, #liveRooms li span { display:block; overflow-wrap:anywhere; }
+#liveRooms li span { color:var(--muted); font-size:13px; margin-top:3px; }
+#liveJoin { padding:12px; border:1px solid var(--line); border-radius:8px; }
+#liveJoin input { width:min(100%,360px); }
