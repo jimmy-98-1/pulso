@@ -63,6 +63,9 @@ export function initFreePractice({onOpen,onClose}){
   let target=0;
   let frame=0;
   let lastFrame=0;
+  let raceFrame=0;
+  let previousRaceFrame=0;
+  let displayedProgress=0;
   let position=0;
   let letters=[];
   let composing=false;
@@ -217,41 +220,73 @@ export function initFreePractice({onOpen,onClose}){
       label.title=label.textContent;
       const route=document.createElement("div");
       route.className="race-route";
+      let carrier;
       if(pilot){
+        carrier=document.createElement("span");
+        carrier.className="race-position";
         const ship=document.createElement("i");
         ship.className="race-ship "+shipStyle(pilot.shipName??pilot.display_name);
-        route.append(ship);
+        carrier.append(ship);
+        route.append(carrier);
       }
       lane.append(label,route);
       raceLanes.append(lane);
-      return {route,duration:pilot?.duration_ms,splits:pilot?.splits_ms};
+      const duration=pilot?.duration_ms;
+      const splits=pilot?.splits_ms;
+      const checkpoints=splits?.length===3 && splits.every((split,index)=>Number.isFinite(split)
+        && split>=(splits[index-1]??0) && split<=duration)?[0,...splits,duration]:null;
+      return {carrier,duration,checkpoints,progress:0};
     });
     raceDescription.textContent=ghosts.length
       ?"Las naves rivales siguen el ritmo de sus mejores marcas."
       :"Cuando otra persona termine este reto, verás su nave aquí.";
   }
 
-  function paintRace(elapsed){
-    if(!challenge) return;
-    const {typed,total}=challenge;
-    const progress=100*typed/total;
-    racePercent.value=Math.round(progress)+" %";
-    pilots[0].route.style.setProperty("--race-progress",progress+"%");
-    for(const pilot of pilots.slice(1)){
-      if(!pilot.duration) continue;
+  function positionShip(pilot,progress){
+    const rounded=Math.round(progress*1000)/1000;
+    if(pilot.progress===rounded) return;
+    pilot.progress=rounded;
+    pilot.carrier.style.setProperty("--race-progress",rounded+"%");
+  }
+
+  function paintRace(now,immediate){
+    const elapsed=Math.max(0,now-started);
+    const goal=100*challenge.typed/challenge.total;
+    if(immediate || Math.abs(goal-displayedProgress)<.015){
+      displayedProgress=goal;
+    }else{
+      const delta=previousRaceFrame?Math.min(100,now-previousRaceFrame):16.7;
+      displayedProgress+=(goal-displayedProgress)*-Math.expm1(-delta/72);
+    }
+    previousRaceFrame=now;
+    positionShip(pilots[0],displayedProgress);
+    for(let index=1;index<pilots.length;index++){
+      const pilot=pilots[index];
+      if(!(pilot.duration>0)) continue;
       let progress=Math.min(100,100*elapsed/pilot.duration);
-      if(pilot.splits?.length===3 && elapsed<pilot.duration){
-        const times=[0,...pilot.splits,pilot.duration];
+      if(pilot.checkpoints && elapsed<pilot.duration){
+        const times=pilot.checkpoints;
         const next=times.findIndex(time=>time>elapsed);
         progress=25*(next-1+(elapsed-times[next-1])/(times[next]-times[next-1]));
       }
-      pilot.route.style.setProperty("--race-progress",progress+"%");
+      positionShip(pilot,progress);
     }
+  }
+
+  function flyRace(now){
+    raceFrame=0;
+    if(!dialog.open || !challenge || reducedMotion.matches) return;
+    paintRace(now,false);
+    raceFrame=requestAnimationFrame(flyRace);
   }
 
   function refreshStats(now=performance.now()){
     const elapsed=started===null?0:Math.max(0,now-started);
-    paintRace(elapsed);
+    if(challenge){
+      const progress=Math.round(100*challenge.typed/challenge.total)+" %";
+      if(racePercent.value!==progress) racePercent.value=progress;
+      if(reducedMotion.matches && started!==null) paintRace(now,true);
+    }
     if(drillActive && elapsed>=drillDurationMs){
       drillSummary.textContent="¡Entrenamiento completado! "+completed+(completed===1?" palabra completa.":" palabras completas.");
       closePractice();
@@ -434,7 +469,8 @@ export function initFreePractice({onOpen,onClose}){
   function closePractice(){
     clearInterval(timer);
     cancelAnimationFrame(frame);
-    frame=lastFrame=0;
+    cancelAnimationFrame(raceFrame);
+    frame=lastFrame=raceFrame=0;
     clearTimeout(errorTimer);
     composing=false;
     input.value="";
@@ -464,7 +500,18 @@ export function initFreePractice({onOpen,onClose}){
   });
 
   new ResizeObserver(keepCaretInView).observe(prompt);
-  reducedMotion.addEventListener("change",keepCaretInView);
+  reducedMotion.addEventListener("change",()=>{
+    keepCaretInView();
+    if(!dialog.open || !challenge) return;
+    if(reducedMotion.matches){
+      cancelAnimationFrame(raceFrame);
+      raceFrame=0;
+      paintRace(performance.now(),true);
+    }else if(!raceFrame){
+      previousRaceFrame=0;
+      raceFrame=requestAnimationFrame(flyRace);
+    }
+  });
   prompt.addEventListener("click",()=>input.focus({preventScroll:true}));
   input.addEventListener("compositionstart",()=>{composing=true;});
   input.addEventListener("compositionend",()=>{composing=false;consume();});
@@ -488,6 +535,7 @@ export function initFreePractice({onOpen,onClose}){
     keyboardSlot.append(keyboard);
     challenge={passage:attempt.passage,total:Array.from(attempt.passage).length,typed:0,splits:[],strict:details.strictRace===true,onFinish};
     editor=null;
+    displayedProgress=previousRaceFrame=0;
     setupRace(attempt.ghosts??[],details.playerName);
     dashboard.hidden=true;
     raceTrack.hidden=false;
@@ -517,6 +565,7 @@ export function initFreePractice({onOpen,onClose}){
     }
     // Visual playback starts on this device. Supabase measures the scored attempt.
     started=performance.now();
+    if(!reducedMotion.matches) raceFrame=requestAnimationFrame(flyRace);
     timer=setInterval(refreshStats,250);
     input.focus({preventScroll:true});
   }
