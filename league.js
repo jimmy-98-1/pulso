@@ -266,7 +266,7 @@ export function initLeague(freePractice){
       byId("leaveLeague").disabled=false;
     }
     try{await renderBoard();}
-    catch{status.textContent="El resultado se guardó. Vuelve a abrir la liga para actualizar la clasificación.";}
+    catch{status.textContent="El resultado se guardó. Vuelve a abrir el torneo para actualizar la clasificación.";}
   }
 
   async function play(challenge,button,strictRace){
@@ -331,10 +331,10 @@ export function initLeague(freePractice){
 
   async function loadBoard(){
     if(!publishableKey){
-      status.textContent="La conexión de la liga se está preparando.";
+      status.textContent="La conexión del torneo se está preparando.";
       return;
     }
-    status.textContent="Conectando con la liga…";
+    status.textContent="Conectando con el torneo…";
     try{
       if(!client){
         const {createClient}=await import("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/+esm");
@@ -348,7 +348,7 @@ export function initLeague(freePractice){
       retry.hidden=!pending || saving;
     }catch(error){
       form.hidden=false;
-      status.textContent=error.code==="42501"?error.message:"No se pudo conectar con la liga.";
+      status.textContent=error.code==="42501"?error.message:"No se pudo conectar con el torneo.";
     }
   }
 
@@ -409,7 +409,7 @@ export function initLeague(freePractice){
       if(messageInput.value===entry) messageInput.value=savedMessage;
       try{await renderBoard();}
       catch{
-        messageStatus.textContent="Mensaje guardado. Vuelve a abrir la liga para verlo.";
+        messageStatus.textContent="Mensaje guardado. Vuelve a abrir el torneo para verlo.";
         return;
       }
       if(!messageForm.hidden && messageInput.value===savedMessage) showMessageEditor(false);
