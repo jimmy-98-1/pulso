@@ -1,4 +1,4 @@
-import {shipStyle} from "./ship-style.js";
+import {shipStyle} from "./ship-style.js?v=slate-hangar";
 import {flashKey,highlightKey} from "./keyboard.js";
 
 const words=[
