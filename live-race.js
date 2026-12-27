@@ -1,18 +1,20 @@
-const roomCode=/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/iu;
-
 export function initLiveRace({rpc,practice,launch,launchCount}){
   const get=id=>document.getElementById(id);
   const setup=get("liveSetup");
   const lobby=get("liveLobby");
   const status=get("liveStatus");
   const ready=get("liveReady");
-  const start=get("liveStart");
+  const joinForm=get("liveJoin");
+  const joinPassword=get("liveInvite");
+  const roomsList=get("liveRooms");
+  let selected, directoryTimer, directorySnapshot;
   const leave=get("liveLeave");
   const pollMs=400;
   const seconds=new Intl.NumberFormat("es-ES",{maximumFractionDigits:2});
   let active=false, room, timer, busy=false, generation=0;
   let goAt, running=false, launched=false, progress=0, finalText;
   let roomEnded=false;
+  let readyQueued=false;
   let snapshot;
   let leaving=false;
   let launchTimer;
@@ -20,17 +22,26 @@ export function initLiveRace({rpc,practice,launch,launchCount}){
   function reset(){
     generation++;
     clearTimeout(timer);
+    clearTimeout(directoryTimer);
     clearTimeout(launchTimer);
     room=undefined;
     busy=running=launched=roomEnded=false;
     snapshot=finalText=undefined;
     progress=0;
+    readyQueued=false;
+    ready.disabled=false;
     leaving=false;
-    get("liveCopy").textContent="Copiar";
+    selected=directorySnapshot=undefined;
+    joinForm.reset();
+    joinForm.hidden=true;
+    roomsList.replaceChildren();
+    get("liveRoomsEmpty").hidden=false;
+    get("liveRoomsEmpty").textContent="Buscando salas…";
     if(launch.open) launch.close();
     setup.hidden=false;
     lobby.hidden=true;
     status.textContent="";
+    if(active) void refreshDirectory();
   }
 
   function finishScreen(){
@@ -67,20 +78,19 @@ export function initLiveRace({rpc,practice,launch,launchCount}){
 
   function paint(data,beganAt){
     room=data;
+    clearTimeout(directoryTimer);
     setup.hidden=true;
     lobby.hidden=false;
     get("liveTrack").textContent=data.title;
-    get("liveCode").value=data.code;
     const me=data.pilots.find(p=>p.you);
     const now=performance.now();
     const serverNow=Number(data.server_ms)+(now-beganAt)/2;
     const expired=Number(data.expires_ms)<=serverNow;
     roomEnded=expired || (data.starts_ms!==null && data.pilots.every(p=>p.duration_ms!==null || p.abandoned));
     ready.hidden=data.starts_ms!==null || roomEnded;
-    ready.textContent=me.ready?"Ya no estoy listo":"Estoy listo";
+    ready.textContent=me.ready?"Ya no estoy listo":"¡Estoy listo!";
     ready.setAttribute("aria-pressed",String(me.ready));
-    start.hidden=!data.is_host || ready.hidden;
-    start.disabled=data.pilots.length<2 || data.pilots.some(p=>!p.ready);
+    ready.disabled=readyQueued;
     leave.textContent=roomEnded?"Volver a salas":"Salir de la sala";
     const standings=JSON.stringify([expired,data.pilots]);
     if(standings!==snapshot){
@@ -128,9 +138,12 @@ export function initLiveRace({rpc,practice,launch,launchCount}){
     if(action==="sync" && running && launched) payload.p_progress=progress;
     if(action==="finish") payload.p_keystrokes=finalText;
     try{
-      const data=await rpc("pulso_live_race",payload);
+      const data=await rpc("pulso_live_room",payload);
       if(version!==generation) return;
+      if(data.error) throw new Error(data.error);
       if(action==="leave"){reset();return;}
+      if(action==="create") get("livePassword").value="";
+      if(action==="join") joinForm.reset();
       if(action==="finish") finalText=undefined;
       status.textContent="";
       if(!leaving) paint(data,beganAt);
@@ -146,6 +159,14 @@ export function initLiveRace({rpc,practice,launch,launchCount}){
     }finally{
       if(version===generation){
         busy=false;
+        if(action==="ready") ready.disabled=false;
+        if(readyQueued){
+          readyQueued=false;
+          if(room && !roomEnded && room.starts_ms===null && !leaving){
+            void request("ready");
+            return;
+          }
+        }
         if(room && !roomEnded){
           const delay=finalText && action!=="finish"?0:pollMs;
           timer=setTimeout(()=>request(finalText?"finish":"sync"),delay);
@@ -154,22 +175,72 @@ export function initLiveRace({rpc,practice,launch,launchCount}){
     }
   }
 
+  async function refreshDirectory(){
+    if(!active || room) return;
+    const version=generation;
+    const empty=get("liveRoomsEmpty");
+    try{
+      const rooms=await rpc("pulso_live_room",{p_action:"list"});
+      if(version!==generation || room) return;
+      empty.hidden=rooms.length>0;
+      empty.textContent="No hay salas abiertas. Puedes crear una arriba.";
+      const next=JSON.stringify(rooms);
+      if(next===directorySnapshot) return;
+      directorySnapshot=next;
+      roomsList.replaceChildren(...rooms.map(entry=>{
+        const row=document.createElement("li");
+        const description=document.createElement("div");
+        const title=document.createElement("strong");
+        title.textContent=entry.title;
+        const detail=document.createElement("span");
+        detail.textContent=entry.host+" · "+entry.count+"/3 pilotos";
+        const button=document.createElement("button");
+        button.className="secondary";
+        button.type="button";
+        button.textContent="Unirse";
+        button.setAttribute("aria-label","Unirse a la sala de "+entry.host+" · "+entry.title);
+        button.addEventListener("click",()=>{
+          selected=entry.code;
+          get("liveJoinTitle").textContent="Sala de "+entry.host;
+          joinForm.reset();
+          joinForm.hidden=false;
+          status.textContent="";
+          joinPassword.focus();
+        });
+        description.append(title,detail);
+        row.append(description,button);
+        return row;
+      }));
+    }catch(error){
+      if(version!==generation || room) return;
+      empty.hidden=false;
+      empty.textContent=error.code==="PGRST202"
+        ?"Actualiza Supabase para crear salas con contraseña."
+        :"No se pudieron cargar las salas. Volvemos a intentarlo en unos segundos.";
+    }finally{
+      if(version===generation && active && !room) directoryTimer=setTimeout(refreshDirectory,1500);
+    }
+  }
+
   get("liveCreate").addEventListener("submit",event=>{
     event.preventDefault();
-    void request("create",{p_challenge_id:get("liveChallenge").value});
+    void request("create",{p_challenge_id:get("liveChallenge").value,p_password:get("livePassword").value});
   });
-  get("liveJoin").addEventListener("submit",event=>{
+  joinForm.addEventListener("submit",event=>{
     event.preventDefault();
-    const code=get("liveInvite").value.trim();
-    if(!roomCode.test(code)){status.textContent="Pega el código completo de la sala.";return;}
-    void request("join",{p_code:code});
+    if(selected) void request("join",{p_code:selected,p_password:joinPassword.value});
   });
-  get("liveCopy").addEventListener("click",async()=>{
-    try{await navigator.clipboard.writeText(get("liveCode").value);get("liveCopy").textContent="Copiado";}
-    catch{get("liveCode").select();}
+  get("liveCancelJoin").addEventListener("click",()=>{
+    selected=undefined;
+    joinForm.reset();
+    joinForm.hidden=true;
+    status.textContent="";
   });
-  ready.addEventListener("click",()=>request("ready"));
-  start.addEventListener("click",()=>request("start"));
+  ready.addEventListener("click",()=>{
+    ready.disabled=true;
+    if(busy) readyQueued=true;
+    else void request("ready");
+  });
   function exitRoom(){
     if(!active || !room) return;
     leaving=true;
@@ -203,7 +274,7 @@ export function initLiveRace({rpc,practice,launch,launchCount}){
       active=false;
       const code=room?.code;
       reset();
-      if(code) void rpc("pulso_live_race",{p_action:"leave",p_code:code}).catch(()=>{});
+      if(code) void rpc("pulso_live_room",{p_action:"leave",p_code:code}).catch(()=>{});
     },
     cancelLaunch
   };
