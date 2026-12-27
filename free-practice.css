@@ -450,7 +450,6 @@ body:has(#freePractice[open]) { overflow:hidden; }
 .race-empty { opacity:.55; }
 .race-empty .race-route { background:repeating-linear-gradient(90deg,#a6bcd438 0 4px,transparent 4px 9px) left center/100% 1px no-repeat; }
 .race-route {
-  --race-progress:0%;
   position:relative;
   height:48px;
   margin-right:clamp(54px,9vw,99px);
@@ -464,19 +463,23 @@ body:has(#freePractice[open]) { overflow:hidden; }
   background:conic-gradient(#b6c3d385 25%,transparent 0 50%,#b6c3d385 0 75%,transparent 0) 0 0/6px 6px;
   content:"";
 }
-.race-ship {
+.race-position {
   position:absolute;
   z-index:1;
+  inset:0;
+  transform:translateX(var(--race-progress,0%));
+}
+.race-ship {
+  position:absolute;
   top:50%;
-  left:var(--race-progress);
+  left:0;
   width:clamp(59px,9.5vw,106px);
   height:46px;
   transform:translate(-15%,-50%);
   background:url("race-ship.png") center/contain no-repeat;
   filter:drop-shadow(0 3px 4px #050c18b0);
-  transition:left 250ms linear;
 }
-.race-you .race-ship { filter:drop-shadow(0 0 6px var(--ship-glow,#85dbca85)); transition-timing-function:ease-out; }
+.race-you .race-ship { filter:drop-shadow(0 0 6px var(--ship-glow,#85dbca85)); }
 .race-lane:nth-child(2) .ship-default { filter:hue-rotate(42deg) drop-shadow(0 3px 4px #050c18b0); }
 .race-lane:nth-child(3) .ship-default { filter:hue-rotate(155deg) drop-shadow(0 3px 4px #050c18b0); }
 
@@ -518,7 +521,6 @@ body:has(#freePractice[open]) { overflow:hidden; }
 dialog:has(#raceTrack:not([hidden])) .free-practice-content { gap:12px; padding-block:clamp(12px,2.5vw,28px); }
 dialog:has(#raceTrack:not([hidden])) #freePrompt { min-height:84px; }
 dialog:has(#raceTrack:not([hidden])) .free-chart-plot { height:42px; }
-@media(prefers-reduced-motion:reduce){ .race-ship { transition:none; } }
 
 #leagueChallenges article.league-challenge {
   display:grid;
