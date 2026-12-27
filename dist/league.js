@@ -222,6 +222,43 @@ export function initLeague(freePractice){
     }));
   }
 
+  function bestTimeKey(challenge){
+    return "pulso.league.bestTime."+playerName.toLowerCase()+"."+challenge.id;
+  }
+
+  function savedTime(challenge){
+    if(challenge.best_score==null) return null;
+    try{return Number(localStorage.getItem(bestTimeKey(challenge)))||null;}
+    catch{return null;}
+  }
+
+  function compareTimes(duration,marks,challenge){
+    const notes=document.createElement("ul");
+    notes.className="race-comparisons";
+    const own=marks.find(mark=>mark.is_you)?.duration_ms??savedTime(challenge);
+    const rival=marks.filter(mark=>!mark.is_you && Number(mark.duration_ms)>0)
+      .reduce((fastest,mark)=>!fastest || Number(mark.duration_ms)<Number(fastest.duration_ms)?mark:fastest,null);
+    const seconds=delta=>number(Math.max(0.01,Math.abs(delta)/1000))+" s";
+    const add=text=>{
+      const item=document.createElement("li");
+      item.textContent=text;
+      notes.append(item);
+    };
+    if(!own) add(challenge.best_score==null?"Tu primer tiempo en este reto.":"Ya tienes un tiempo de referencia para la próxima revancha.");
+    else if(duration<own) add("Has mejorado tu tiempo en "+seconds(duration-own)+".");
+    else if(duration>own) add("Te han faltado "+seconds(duration-own)+" para igualar tu mejor tiempo.");
+    else add("Has igualado tu mejor tiempo.");
+    if(rival){
+      const diff=duration-rival.duration_ms;
+      if(diff>0) add("Estás a "+seconds(diff)+" del mejor tiempo de "+rival.display_name+".");
+      else if(diff<0) add("Has batido el mejor tiempo de "+rival.display_name+" por "+seconds(diff)+".");
+      else add("Has igualado el mejor tiempo de "+rival.display_name+".");
+    }
+    try{localStorage.setItem(bestTimeKey(challenge),String(Math.min(own??Infinity,duration)));}
+    catch{/* This comparison can also be read from the tournament. */}
+    return notes;
+  }
+
   async function saveResult(){
     if(!pending || saving) return;
     saving=true;
@@ -229,7 +266,7 @@ export function initLeague(freePractice){
     byId("leaveLeague").disabled=true;
     status.textContent="Guardando intento…";
     try{
-      const {p_splits_ms,...attempt}=pending;
+      const {p_splits_ms,rematch,...attempt}=pending;
       let response;
       if(p_splits_ms?.length===3){
         try{response=await rpc("pulso_finish_race",{...attempt,p_splits_ms});}
@@ -252,8 +289,22 @@ export function initLeague(freePractice){
       }else{
         points.textContent="Tu mejor nota sigue en "+number(saved.best_score)+" / 100. Puedes volver a intentarlo.";
       }
-      result.replaceChildren(heading,metrics,points);
+      const raceTitle=document.createElement("h2");
+      raceTitle.textContent=rematch.challenge.title;
+      const again=document.createElement("button");
+      again.className="primary";
+      again.type="button";
+      again.textContent="Revancha";
+      again.addEventListener("click",()=>play(rematch.challenge,again,rematch.strictRace));
+      result.replaceChildren(raceTitle,heading,metrics,points);
+      if(saved.best_score!==null){
+        result.append(compareTimes(Number(saved.duration_ms),rematch.marks,rematch.challenge));
+        // Pass the new personal score so offline comparisons also work on an immediate rematch.
+        rematch.challenge={...rematch.challenge,best_score:saved.best_score};
+      }
+      result.append(again);
       result.hidden=false;
+      again.focus();
       status.textContent="";
     }catch(error){
       const final=error.code==="22023" || error.code==="42501";
@@ -270,7 +321,7 @@ export function initLeague(freePractice){
   }
 
   async function play(challenge,button,strictRace){
-    if(starting) return;
+    if(starting || signingOut) return;
     if(pending){status.textContent="Confirma el intento anterior antes de empezar otro.";return;}
     starting=true;
     button.disabled=true;
@@ -278,12 +329,14 @@ export function initLeague(freePractice){
     try{
       byId("raceLaunchChallenge").textContent=challenge.title;
       launch.showModal();
+      const benchmarks=rpc("pulso_race_benchmarks",{p_challenge_id:challenge.id}).catch(()=>null);
       for(let count=3;count>0;count--){
         if(!launch.open) return;
         launchCount.textContent=count;
         launchCount.dataset.step=count;
         await new Promise(resolve=>setTimeout(resolve,1000));
       }
+      const marks=await benchmarks;
       if(!launch.open) return;
       launchCount.textContent="¡Salida!";
       launchCount.dataset.step="go";
@@ -298,7 +351,6 @@ export function initLeague(freePractice){
       const [attempt]=attempts;
       launch.close();
       status.textContent="";
-      result.hidden=true;
       localStorage.setItem(lastChallengeKey(),challenge.id);
       for(const row of byId("leagueChallenges").children){
         const isLast=row.dataset.challenge===challenge.id;
@@ -306,7 +358,13 @@ export function initLeague(freePractice){
         row.querySelector(".league-last-label").hidden=!isLast;
       }
       freePractice.startChallenge(attempt,{...challenge,playerName,strictRace,recordLabel:challenge.record?challengeRecord(challenge.record):""},button,(keystrokes,splits)=>{
-        pending={p_attempt_id:attempt.attempt_id,p_keystrokes:keystrokes,p_splits_ms:splits};
+        pending={
+          p_attempt_id:attempt.attempt_id,
+          p_keystrokes:keystrokes,
+          p_splits_ms:splits,
+          rematch:{challenge,strictRace,marks:marks??attempt.ghosts??[]}
+        };
+        result.hidden=true;
         freePractice.closePractice();
         void saveResult();
       });
