@@ -11,7 +11,7 @@
   <link rel="stylesheet" href="keyboard.css?v=ice-hangar">
   <link rel="stylesheet" href="flight-deck.css?v=ice-hangar">
   <link rel="stylesheet" href="free-practice.css?v=ice-hangar">
-  <script type="module" src="game.js?v=ice-hangar"></script>
+  <script type="module" src="game.js?v=modos-de-vuelo"></script>
 </head>
 <body>
   <header class="top">
@@ -19,7 +19,7 @@
       <div class="brand"><span class="logo" aria-hidden="true"><svg viewBox="0 0 32 32"><path d="M4 16h6l4-8 4 16 4-8h6"/></svg></span><div><strong>PULSO<span>.</span></strong><small>MECANOGRAFÍA ARCADE</small></div></div>
       <nav aria-label="Secciones">
         <button type="button" data-view="fly"><span aria-hidden="true">◈</span> Practicar</button>
-        <button type="button" data-view="freeHub" aria-current="page"><span aria-hidden="true">✦</span> Modo libre</button>
+        <button type="button" data-view="freeHub" aria-current="page"><span aria-hidden="true">✦</span> Modos de vuelo</button>
         <button type="button" data-view="map"><span aria-hidden="true">⌘</span> Misiones</button>
         <button type="button" data-view="lab"><span aria-hidden="true">⌁</span> Perfil</button>
       </nav>
@@ -140,7 +140,7 @@
     </section>
     <section id="freeHub" class="mode-section" aria-labelledby="freeHubTitle">
       <header class="mode-hero">
-        <h1 id="freeHubTitle">Modo libre</h1>
+        <h1 id="freeHubTitle">Modos de vuelo</h1>
         <p>Practica a tu ritmo o compite por la mejor marca.</p>
       </header>
       <div class="mode-grid">
@@ -149,10 +149,10 @@
           <div class="mode-card-body">
             <span class="mode-icon" aria-hidden="true">∞</span>
             <div class="mode-card-copy">
-              <h2>Práctica libre</h2>
+              <h2>Vuelo libre</h2>
               <p>Escribe a tu ritmo con el teclado guía.</p>
             </div>
-            <button class="primary" id="openFree" type="button">Empezar práctica</button>
+            <button class="primary" id="openFree" type="button">Empezar vuelo</button>
           </div>
         </article>
         <article class="panel mode-card mode-card-league">
@@ -160,26 +160,26 @@
           <div class="mode-card-body">
             <span class="mode-icon" aria-hidden="true">✦</span>
             <div class="mode-card-copy">
-              <h2>Liga privada</h2>
+              <h2>Torneo de Pilotos</h2>
               <p>Supera tus marcas y sube en la clasificación.</p>
             </div>
-            <button class="secondary" id="openLeague" data-go="league" type="button">Entrar en la liga</button>
+            <button class="secondary" id="openLeague" data-go="league" type="button">Entrar al torneo</button>
           </div>
         </article>
       </div>
     </section>
 
     <section id="league" class="mode-section" hidden aria-labelledby="leagueTitle">
-      <button class="secondary" id="closeLeague" data-go="freeHub" type="button">← Modos de práctica</button>
+      <button class="secondary" id="closeLeague" data-go="freeHub" type="button">← Modos de vuelo</button>
       <header class="league-hero">
-        <h1 id="leagueTitle"><span aria-hidden="true">✦</span> Liga privada</h1>
+        <h1 id="leagueTitle"><span aria-hidden="true">✦</span> Torneo de Pilotos</h1>
         <p>Elige un reto y sube en la clasificación con tu mejor marca.</p>
       </header>
       <p id="leagueStatus" role="status"></p>
       <form id="leagueLogin" class="panel league-pane" hidden>
-        <h2>Acceso a la liga</h2>
+        <h2>Acceso al torneo</h2>
         <label>Alias<input type="text" name="alias" maxlength="24" placeholder="jimmy" autocomplete="username" autocapitalize="none" spellcheck="false" aria-describedby="leagueAliasHelp" required></label>
-        <p id="leagueAliasHelp">Usa el alias que te ha dado quien organiza la liga.</p>
+        <p id="leagueAliasHelp">Usa el alias que te ha dado quien organiza el torneo.</p>
         <label>Contraseña<input type="password" name="password" autocomplete="current-password" required></label>
         <button class="primary" type="submit">Entrar</button>
       </form>
@@ -196,7 +196,7 @@
           <p id="leagueEmpty" hidden>La clasificación se abre con el primer resultado.</p>
           <button class="secondary podium-edit" id="podiumEditFallback" type="button" aria-expanded="false" aria-controls="podiumMessageForm" hidden>Editar mi mensaje</button>
           <form id="podiumMessageForm" hidden>
-            <label for="podiumMessage">Tu mensaje para la liga</label>
+            <label for="podiumMessage">Tu mensaje para el torneo</label>
             <div><input id="podiumMessage" name="message" maxlength="80" placeholder="A ver quién me alcanza" autocomplete="off"><button class="primary" type="submit">Guardar</button><button class="secondary" id="cancelPodiumMessage" type="button">Cancelar</button></div>
           </form>
           <p id="podiumMessageStatus" role="status"></p>
@@ -217,7 +217,7 @@
   <dialog id="freePractice" aria-labelledby="freePracticeTitle">
     <div class="free-practice-content">
       <header class="free-practice-header">
-        <h1 id="freePracticeTitle">Práctica libre</h1>
+        <h1 id="freePracticeTitle">Vuelo libre</h1>
         <button class="secondary free-exit" id="closeFree" type="button">Volver <kbd aria-hidden="true">Esc</kbd></button>
       </header>
 
