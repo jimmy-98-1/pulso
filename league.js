@@ -83,7 +83,7 @@ export function initLeague(freePractice){
       start.className="primary";
       start.textContent=played?"Mejorar":"Jugar";
       start.setAttribute("aria-label",start.textContent+" "+challenge.title);
-      start.addEventListener("click",()=>play(challenge,start));
+      start.addEventListener("click",()=>play(challenge,start,info.strict_race===true));
       action.append(best,start);
       item.append(index,content,action);
       challenges.append(item);
@@ -91,9 +91,10 @@ export function initLeague(freePractice){
     if(!info.challenges.length) challenges.textContent="Todavía no hay retos abiertos.";
     const podium=byId("leaguePodium");
     const leaders=ranks.slice(0,3);
-    podium.replaceChildren(...leaders.map(rank=>{
+    podium.replaceChildren(...leaders.map((rank,index)=>{
       const card=document.createElement("li");
       card.dataset.place=rank.place;
+      card.dataset.step=index+1;
       const place=document.createElement("span");
       place.className="league-medal";
       place.textContent=rank.place+"º";
@@ -113,7 +114,10 @@ export function initLeague(freePractice){
         flight.append(quote);
       }
       flight.append(ship);
-      card.append(place,flight,name,points);
+      const step=document.createElement("div");
+      step.className="podium-step";
+      step.append(place,name,points);
+      card.append(flight,step);
       return card;
     }));
     podium.hidden=!leaders.length;
@@ -186,7 +190,7 @@ export function initLeague(freePractice){
     catch{status.textContent="El resultado se guardó. Vuelve a abrir la liga para actualizar la clasificación.";}
   }
 
-  async function play(challenge,button){
+  async function play(challenge,button,strictRace){
     if(starting) return;
     if(pending){status.textContent="Confirma el intento anterior antes de empezar otro.";return;}
     starting=true;
@@ -216,7 +220,7 @@ export function initLeague(freePractice){
       launch.close();
       status.textContent="";
       result.hidden=true;
-      freePractice.startChallenge(attempt,{...challenge,playerName,recordLabel:challenge.record?challengeRecord(challenge.record):""},button,(keystrokes,splits)=>{
+      freePractice.startChallenge(attempt,{...challenge,playerName,strictRace,recordLabel:challenge.record?challengeRecord(challenge.record):""},button,(keystrokes,splits)=>{
         pending={p_attempt_id:attempt.attempt_id,p_keystrokes:keystrokes,p_splits_ms:splits};
         freePractice.closePractice();
         void saveResult();

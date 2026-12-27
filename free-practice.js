@@ -280,7 +280,7 @@ export function initFreePractice({onOpen,onClose}){
       const word=cell.word.querySelector(".free-word-text").textContent;
       if(word!==spokenWord.textContent) spokenWord.textContent=word;
     }
-    typingHint.textContent="Retroceso para corregir las letras en rojo.";
+    typingHint.textContent=challenge.strict?"Acierta la letra marcada para avanzar.":"Retroceso para corregir las letras en rojo.";
     highlightKey(cell?.expected??"");
     keepCaretInView();
   }
@@ -294,7 +294,7 @@ export function initFreePractice({onOpen,onClose}){
       cell.element.classList.toggle("bad",!correct);
       cell.element.classList.toggle("done",correct);
       keystrokes+=character;
-      editor.cursor++;
+      if(correct || !challenge.strict) editor.cursor++;
     }
     challenge.typed=editor.cursor;
     const splits=challenge.splits;
@@ -312,7 +312,7 @@ export function initFreePractice({onOpen,onClose}){
   }
 
   function erase(){
-    if(!editor.cursor) return;
+    if(challenge.strict || !editor.cursor) return;
     const cell=editor.cells[--editor.cursor];
     cell.element.classList.remove("bad","done");
     keystrokes+="\b";
@@ -436,7 +436,7 @@ export function initFreePractice({onOpen,onClose}){
     onOpen();
     returnFocus=trigger.isConnected?trigger:leagueButton;
     keyboardSlot.append(keyboard);
-    challenge={passage:attempt.passage,total:Array.from(attempt.passage).length,typed:0,splits:[],onFinish};
+    challenge={passage:attempt.passage,total:Array.from(attempt.passage).length,typed:0,splits:[],strict:details.strictRace===true,onFinish};
     editor=null;
     setupRace(attempt.ghosts??[],details.playerName);
     dashboard.hidden=true;
@@ -460,7 +460,9 @@ export function initFreePractice({onOpen,onClose}){
         return elements.map(element=>({element,word,expected:element.textContent||" "}));
       });
       editor={cells,cursor:0,highlighted:null};
-      spokenInstructions.textContent="Escribe el texto. Usa Retroceso para corregir errores. El resultado se enviará al terminar.";
+      spokenInstructions.textContent=challenge.strict
+        ?"Acierta la tecla marcada para avanzar. El resultado se enviará al terminar."
+        :"Escribe el texto. Usa Retroceso para corregir errores. El resultado se enviará al terminar.";
       editPosition();
     }
     // Visual playback starts on this device. Supabase measures the scored attempt.
