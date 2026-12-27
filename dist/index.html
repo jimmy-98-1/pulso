@@ -6,20 +6,20 @@
   <meta name="theme-color" content="#101526">
   <meta name="description" content="Un simulador de vuelo para aprender mecanografía en español.">
   <title>Pulso — Mecanografía arcade</title>
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='9' fill='%23b7a8f5'/%3E%3Cpath d='M7 21h8l4-9 4 16 4-7h6' fill='none' stroke='%23101526' stroke-width='2.5'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="style.css?v=arcade-night">
-  <link rel="stylesheet" href="keyboard.css?v=arcade-night">
-  <link rel="stylesheet" href="flight-deck.css?v=arcade-night">
-  <link rel="stylesheet" href="free-practice.css?v=arcade-night">
-  <script type="module" src="game.js?v=arcade-night"></script>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='9' fill='%238fc9e8'/%3E%3Cpath d='M7 21h8l4-9 4 16 4-7h6' fill='none' stroke='%23101526' stroke-width='2.5'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="style.css?v=ice-hangar">
+  <link rel="stylesheet" href="keyboard.css?v=ice-hangar">
+  <link rel="stylesheet" href="flight-deck.css?v=ice-hangar">
+  <link rel="stylesheet" href="free-practice.css?v=ice-hangar">
+  <script type="module" src="game.js?v=ice-hangar"></script>
 </head>
 <body>
   <header class="top">
     <div class="shell top-inner">
       <div class="brand"><span class="logo" aria-hidden="true"><svg viewBox="0 0 32 32"><path d="M4 16h6l4-8 4 16 4-8h6"/></svg></span><div><strong>PULSO<span>.</span></strong><small>MECANOGRAFÍA ARCADE</small></div></div>
       <nav aria-label="Secciones">
-        <button type="button" data-view="fly" aria-current="page"><span aria-hidden="true">◈</span> Practicar</button>
-        <button type="button" data-view="freeHub"><span aria-hidden="true">✧</span> Modo libre</button>
+        <button type="button" data-view="fly"><span aria-hidden="true">◈</span> Practicar</button>
+        <button type="button" data-view="freeHub" aria-current="page"><span aria-hidden="true">✦</span> Modo libre</button>
         <button type="button" data-view="map"><span aria-hidden="true">⌘</span> Misiones</button>
         <button type="button" data-view="lab"><span aria-hidden="true">⌁</span> Perfil</button>
       </nav>
@@ -28,7 +28,7 @@
   </header>
 
   <main class="shell">
-    <section id="fly" aria-labelledby="flyTitle">
+    <section id="fly" hidden aria-labelledby="flyTitle">
       <div class="page-title">
         <div><h1 id="flyTitle">Aprende tecla a tecla<span>.</span></h1></div>
         <div class="profile-label"><span aria-hidden="true">✦</span><div><strong id="rank">Cadete</strong><small id="xp">0 XP</small></div></div>
@@ -138,23 +138,33 @@
         <section class="panel lab-card"><h2>Historial de vuelo</h2><div id="history"></div></section>
       </div>
     </section>
-    <section id="freeHub" class="mode-section" hidden aria-labelledby="freeHubTitle">
+    <section id="freeHub" class="mode-section" aria-labelledby="freeHubTitle">
       <header class="mode-hero">
-        <div><h1 id="freeHubTitle">Modo libre<span>.</span></h1><p>Elige cómo quieres practicar hoy.</p></div>
-        <div class="mode-hero-art" aria-hidden="true">✦</div>
+        <h1 id="freeHubTitle">Modo libre</h1>
+        <p>Practica a tu ritmo o compite por la mejor marca.</p>
       </header>
       <div class="mode-grid">
         <article class="panel mode-card mode-card-free">
-          <span class="mode-icon" aria-hidden="true">∞</span>
-          <h2>Libre</h2>
-          <p>Escribe palabras a tu ritmo con el teclado guía. La sesión dura lo que tú quieras.</p>
-          <button class="primary" id="openFree" type="button">Empezar práctica <span aria-hidden="true">→</span></button>
+          <img class="mode-art" src="practica-lunar.webp" alt="" width="887" height="887">
+          <div class="mode-card-body">
+            <span class="mode-icon" aria-hidden="true">∞</span>
+            <div class="mode-card-copy">
+              <h2>Práctica libre</h2>
+              <p>Escribe a tu ritmo con el teclado guía.</p>
+            </div>
+            <button class="primary" id="openFree" type="button">Empezar práctica</button>
+          </div>
         </article>
         <article class="panel mode-card mode-card-league">
-          <span class="mode-icon" aria-hidden="true">✦</span>
-          <h2>Liga</h2>
-          <p>Elige un texto, mejora tu marca y suma puntos en la clasificación privada.</p>
-          <button class="primary" id="openLeague" data-go="league" type="button">Entrar en la liga <span aria-hidden="true">→</span></button>
+          <img class="mode-art" src="podio-orbital.webp" alt="" width="887" height="887">
+          <div class="mode-card-body">
+            <span class="mode-icon" aria-hidden="true">✦</span>
+            <div class="mode-card-copy">
+              <h2>Liga privada</h2>
+              <p>Supera tus marcas y sube en la clasificación.</p>
+            </div>
+            <button class="secondary" id="openLeague" data-go="league" type="button">Entrar en la liga</button>
+          </div>
         </article>
       </div>
     </section>
@@ -229,9 +239,9 @@
           <figcaption id="freeChartTitle">Ritmo <span>Últimos 45 s</span></figcaption>
           <div class="free-chart-plot">
             <svg viewBox="0 0 450 76" preserveAspectRatio="none" aria-hidden="true">
-              <defs><linearGradient id="freeChartFill" x2="0" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#b7a8f5" stop-opacity=".26"/><stop offset="1" stop-color="#b7a8f5" stop-opacity="0"/></linearGradient></defs>
+              <defs><linearGradient id="freeChartFill" x2="0" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#8fc9e8" stop-opacity=".26"/><stop offset="1" stop-color="#8fc9e8" stop-opacity="0"/></linearGradient></defs>
               <path id="freeChartArea" fill="url(#freeChartFill)"></path>
-              <path id="freeChartLine" fill="none" stroke="#b7a8f5" stroke-width="2" vector-effect="non-scaling-stroke"></path>
+              <path id="freeChartLine" fill="none" stroke="#8fc9e8" stroke-width="2" vector-effect="non-scaling-stroke"></path>
             </svg>
             <span id="freeChartMax" aria-hidden="true">60</span>
           </div>
